@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IoT Car Overspeed Dashboard</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet Map -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  </head>
+  <body>
+    <header class="header">
+      <div class="logo-title">
+        <div class="logo-container">
+          <i class="fas fa-car logo-icon"></i>
+        </div>
+        <h1><i class="fas fa-tachometer-alt"></i> IoT Car Dashboard</h1>
+      </div>
+      <div class="header-controls">
+        <div class="real-time-clock" id="realTimeClock"></div>
+        <div class="status-indicators">
+          <span class="status-dot online"></span>
+          <span>Online</span>
+        </div>
+        <button class="dark-mode-toggle" id="darkModeToggle">
+          <i class="fas fa-moon"></i>
+        </button>
+      </div>
+    </header>
+    <div class="container">
+      <aside class="sidebar-nav">
+        <div class="sidebar-header">
+          <h3><i class="fas fa-bars"></i> Menu</h3>
+        </div>
+        <nav>
+          <ul>
+            <li class="nav-item active" data-section="dashboard">
+              <i class="fas fa-chart-line"></i>
+              <span>Dashboard</span>
+            </li>
+            <li class="nav-item" data-section="car-list">
+              <i class="fas fa-list"></i>
+              <span>Danh sách xe</span>
+            </li>
+            <li class="nav-item" data-section="chart">
+              <i class="fas fa-chart-area"></i>
+              <span>Biểu đồ tốc độ</span>
+            </li>
+            <li class="nav-item" data-section="map">
+              <i class="fas fa-map"></i>
+              <span>Bản đồ xe</span>
+            </li>
+            <li class="nav-item" data-section="notification">
+              <i class="fas fa-bell"></i>
+              <span>Thông báo</span>
+            </li>
+            <li class="nav-item" data-section="about">
+              <i class="fas fa-info-circle"></i>
+              <span>Giới thiệu</span>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+      <main class="main-content">
+        <section id="section-dashboard" class="section-content">
+          <div class="dashboard-header">
+            <h2><i class="fas fa-tachometer-alt"></i> Dashboard Tổng quan</h2>
+            <div class="dashboard-controls">
+              <button class="btn btn-primary" id="refreshData">
+                <i class="fas fa-sync-alt"></i> Làm mới
+              </button>
+              <button class="btn btn-secondary" id="exportData">
+                <i class="fas fa-download"></i> Xuất dữ liệu
+              </button>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-car"></i>
+              </div>
+              <div class="stat-content">
+                <h3 id="totalCars">0</h3>
+                <p>Tổng số xe</p>
+              </div>
+            </div>
+            <div class="stat-card alert">
+              <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+              </div>
+              <div class="stat-content">
+                <h3 id="overspeedCars">0</h3>
+                <p>Xe vượt tốc độ</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-gauge-high"></i>
+              </div>
+              <div class="stat-content">
+                <h3 id="avgSpeed">0</h3>
+                <p>Tốc độ TB (km/h)</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="stat-content">
+                <h3 id="lastUpdate">--:--</h3>
+                <p>Cập nhật cuối</p>
+              </div>
+            </div>
+          </div>
+          <div class="dashboard-charts">
+            <!-- Đã loại bỏ biểu đồ phân bố tốc độ -->
+          </div>
+        </section>
+        <section
+          id="section-car-list"
+          class="section-content"
+          style="display: none"
+        >
+          <div class="section-header">
+            <h2><i class="fas fa-list"></i> Danh sách xe</h2>
+            <div class="table-controls">
+              <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input
+                  type="text"
+                  id="carSearch"
+                  placeholder="Tìm kiếm xe..."
+                />
+              </div>
+              <select id="statusFilter">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="normal">Bình thường</option>
+                <option value="overspeed">Vượt tốc độ</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="car-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Biển số</th>
+                  <th>Tốc độ (km/h)</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- JS render here -->
+              </tbody>
+            </table>
+            <div id="tableLoading" class="loading-state" style="display: none">
+              <i class="fas fa-spinner fa-spin"></i>
+              <span>Đang tải dữ liệu...</span>
+            </div>
+          </div>
+        </section>
+        <section
+          id="section-chart"
+          class="section-content"
+          style="display: none"
+        >
+          <div class="chart-section">
+            <div class="chart-header">
+              <h2 id="chart-title">
+                <i class="fas fa-chart-area"></i> Biểu đồ tốc độ xe
+              </h2>
+              <div class="chart-controls">
+                <button class="btn btn-sm" id="chartFullscreen">
+                  <i class="fas fa-expand"></i>
+                </button>
+                <select id="chartTimeRange">
+                  <option value="5min">5 phút</option>
+                  <option value="15min" selected>15 phút</option>
+                  <option value="30min">30 phút</option>
+                  <option value="1hour">1 giờ</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-container-wrapper">
+              <canvas id="speedChart"></canvas>
+            </div>
+          </div>
+        </section>
+        <section id="section-map" class="section-content" style="display: none">
+          <div class="map-section">
+            <div class="map-header">
+              <h2><i class="fas fa-map"></i> Bản đồ xe</h2>
+              <div class="map-controls">
+                <button class="btn btn-sm" id="centerMap">
+                  <i class="fas fa-crosshairs"></i> Căn giữa
+                </button>
+                <button class="btn btn-sm" id="fullscreenMap">
+                  <i class="fas fa-expand"></i>
+                </button>
+              </div>
+            </div>
+            <div id="map" style="height: 400px"></div>
+            <div class="map-legend">
+              <div class="legend-item">
+                <span class="legend-dot green"></span>
+                <span>Tốc độ bình thường</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot red"></span>
+                <span>Vượt tốc độ</span>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section
+          id="section-notification"
+          class="section-content"
+          style="display: none"
+        >
+          <div class="notification-header">
+            <h2><i class="fas fa-bell"></i> Thông báo & Cảnh báo</h2>
+            <button class="btn btn-sm" id="clearNotifications">
+              <i class="fas fa-trash"></i> Xóa tất cả
+            </button>
+          </div>
+          <div class="notification-container">
+            <div id="notificationList"></div>
+            <div
+              class="no-notifications"
+              id="noNotifications"
+              style="display: none"
+            >
+              <i class="fas fa-check-circle"></i>
+              <p>Không có thông báo nào</p>
+            </div>
+          </div>
+        </section>
+        <section
+          id="section-about"
+          class="section-content"
+          style="display: none"
+        >
+          <div class="about-section">
+            <h2><i class="fas fa-info-circle"></i> Giới thiệu hệ thống</h2>
+            <div class="feature-grid">
+              <div class="feature-card">
+                <i class="fas fa-list"></i>
+                <h3>Danh sách xe</h3>
+                <p>Xem trạng thái, tốc độ, biển số, màu trạng thái realtime.</p>
+              </div>
+              <div class="feature-card">
+                <i class="fas fa-chart-area"></i>
+                <h3>Biểu đồ tốc độ</h3>
+                <p>Click vào xe để xem biểu đồ tốc độ theo thời gian.</p>
+              </div>
+              <div class="feature-card">
+                <i class="fas fa-map"></i>
+                <h3>Bản đồ xe</h3>
+                <p>Vị trí xe trên bản đồ, marker đổi màu khi overspeed.</p>
+              </div>
+              <div class="feature-card">
+                <i class="fas fa-bell"></i>
+                <h3>Thông báo</h3>
+                <p>Hiển thị cảnh báo khi có xe vượt quá tốc độ.</p>
+              </div>
+            </div>
+            <div class="tech-stack">
+              <h3>Công nghệ sử dụng</h3>
+              <div class="tech-list">
+                <span class="tech-item">HTML5</span>
+                <span class="tech-item">CSS3</span>
+                <span class="tech-item">JavaScript ES6</span>
+                <span class="tech-item">Chart.js</span>
+                <span class="tech-item">Leaflet</span>
+                <span class="tech-item">Font Awesome</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <footer class="footer">
+      <span
+        >© 2025 IoT Car Overspeed Dashboard | Powered by Modern Web
+        Technologies</span
+      >
+    </footer>
+    <script src="script.js"></script>
+    <script>
+      // Sidebar navigation click handler
+      document.addEventListener("DOMContentLoaded", function () {
+        const navItems = document.querySelectorAll(".nav-item");
+        const sections = document.querySelectorAll(".section-content");
+        navItems.forEach((item) => {
+          item.addEventListener("click", function () {
+            // Remove active from all
+            navItems.forEach((i) => i.classList.remove("active"));
+            // Hide all sections
+            sections.forEach((s) => (s.style.display = "none"));
+            // Activate clicked item
+            item.classList.add("active");
+            // Show corresponding section
+            const sectionId = "section-" + item.getAttribute("data-section");
+            const section = document.getElementById(sectionId);
+            if (section) section.style.display = "";
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
