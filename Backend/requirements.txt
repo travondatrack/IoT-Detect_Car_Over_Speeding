@@ -1,0 +1,9 @@
+opencv-python
+easyocr
+numpy
+flask
+flask-cors
+ultralytics
+mysql-connector-python
+requests
+google-generativeai

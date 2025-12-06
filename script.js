@@ -1,117 +1,126 @@
-// Enhanced Mock data với thêm thông tin
-const OVERSPEED_LIMIT = 60;
-let cars = [
-  {
-    id: "CAR001",
-    plate: "29A-12345",
-    speed: 55,
-    lat: 21.0285,
-    lng: 105.8542,
-    history: [],
-    driver: "Nguyễn Văn A",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR002",
-    plate: "30B-67890",
-    speed: 62,
-    lat: 21.03,
-    lng: 105.85,
-    history: [],
-    driver: "Trần Thị B",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR003",
-    plate: "31C-11122",
-    speed: 48,
-    lat: 21.027,
-    lng: 105.86,
-    history: [],
-    driver: "Lê Văn C",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR004",
-    plate: "32D-33344",
-    speed: 70,
-    lat: 21.025,
-    lng: 105.858,
-    history: [],
-    driver: "Phạm Thị D",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR005",
-    plate: "33E-55566",
-    speed: 59,
-    lat: 21.029,
-    lng: 105.852,
-    history: [],
-    driver: "Hoàng Văn E",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR006",
-    plate: "34F-77788",
-    speed: 61,
-    lat: 21.031,
-    lng: 105.856,
-    history: [],
-    driver: "Vũ Thị F",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR007",
-    plate: "35G-99900",
-    speed: 45,
-    lat: 21.026,
-    lng: 105.857,
-    history: [],
-    driver: "Đỗ Văn G",
-    lastUpdate: Date.now(),
-  },
-  {
-    id: "CAR008",
-    plate: "36H-22233",
-    speed: 63,
-    lat: 21.032,
-    lng: 105.859,
-    history: [],
-    driver: "Bùi Thị H",
-    lastUpdate: Date.now(),
-  },
-];
+// ================= CẤU HÌNH API =================
+const API_BASE_URL = "http://localhost:5000/api"; // Flask backend API
+const CHATBOT_API_URL = "http://localhost:5001/api"; // Chatbot API
+const OVERSPEED_LIMIT = 50; // Giống với backend
 
-cars.forEach((car) => car.history.push({ time: Date.now(), speed: car.speed }));
-
-let selectedCarId = cars[0].id;
+// ================= BIẾN TOÀN CỤC =================
+let cars = [];
+let selectedCarId = null;
 let speedChart, speedDistributionChart, timelineChart;
 let map;
 let markers = {};
 let notifications = [];
 let isDarkMode = false;
 
+// ================= HÀM GỌI API =================
+
+async function fetchVehicles() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/vehicles`);
+    const result = await response.json();
+
+    if (result.status === "success") {
+      // Chuyển đổi dữ liệu từ DB sang format frontend
+      cars = result.data.map((vehicle) => ({
+        id: `VEH${vehicle.id}`,
+        dbId: vehicle.id,
+        plate: vehicle.license_plate || "Unknown",
+        speed: parseFloat(vehicle.speed) || 0,
+        lat: 21.0285 + (Math.random() - 0.5) * 0.01, // Random vị trí gần Hà Nội
+        lng: 105.8542 + (Math.random() - 0.5) * 0.01,
+        history: [
+          {
+            time: new Date(vehicle.date).getTime(),
+            speed: parseFloat(vehicle.speed) || 0,
+          },
+        ],
+        driver: vehicle.type || "Unknown",
+        color: vehicle.color || "Unknown",
+        type: vehicle.type || "Unknown",
+        lastUpdate: new Date(vehicle.date).getTime(),
+        isOverspeed: vehicle.is_overspeed === 1 || vehicle.is_overspeed === "1",
+        imagePath: vehicle.image_path,
+      }));
+
+      if (cars.length > 0 && !selectedCarId) {
+        selectedCarId = cars[0].id;
+      }
+
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error("Lỗi khi lấy dữ liệu xe:", error);
+    return false;
+  }
+}
+
+async function fetchStats() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/stats`);
+    const result = await response.json();
+
+    if (result.status === "success") {
+      return result.data;
+    }
+    return null;
+  } catch (error) {
+    console.error("Lỗi khi lấy thống kê:", error);
+    return null;
+  }
+}
+
+async function fetchRecentViolations() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/violations`);
+    const result = await response.json();
+
+    if (result.status === "success") {
+      return result.data;
+    }
+    return [];
+  } catch (error) {
+    console.error("Lỗi khi lấy vi phạm gần đây:", error);
+    return [];
+  }
+}
+
+// ================= CẬP NHẬT DỮ LIỆU =================
+
 // Initialize dashboard
-function initDashboard() {
-  updateStatsCards();
+async function initDashboard() {
+  await fetchVehicles();
+  await updateStatsCards();
 }
 
 // Update statistics cards
-function updateStatsCards() {
-  const totalCars = cars.length;
-  const overspeedCars = cars.filter(
-    (car) => car.speed > OVERSPEED_LIMIT
-  ).length;
-  const avgSpeed = Math.round(
-    cars.reduce((sum, car) => sum + car.speed, 0) / cars.length
-  );
-  const lastUpdate = new Date().toLocaleTimeString();
+async function updateStatsCards() {
+  const stats = await fetchStats();
 
-  document.getElementById("totalCars").textContent = totalCars;
-  document.getElementById("overspeedCars").textContent = overspeedCars;
-  document.getElementById("avgSpeed").textContent = avgSpeed;
-  document.getElementById("lastUpdate").textContent = lastUpdate;
+  if (stats) {
+    document.getElementById("totalCars").textContent = stats.totalCars;
+    document.getElementById("overspeedCars").textContent = stats.overspeedCars;
+    document.getElementById("avgSpeed").textContent = stats.avgSpeed;
+    document.getElementById("lastUpdate").textContent = new Date(
+      stats.lastUpdate
+    ).toLocaleTimeString();
+  } else {
+    // Fallback nếu API lỗi
+    const totalCars = cars.length;
+    const overspeedCars = cars.filter((car) => car.isOverspeed).length;
+    const avgSpeed =
+      cars.length > 0
+        ? Math.round(
+            cars.reduce((sum, car) => sum + car.speed, 0) / cars.length
+          )
+        : 0;
+    const lastUpdate = new Date().toLocaleTimeString();
+
+    document.getElementById("totalCars").textContent = totalCars;
+    document.getElementById("overspeedCars").textContent = overspeedCars;
+    document.getElementById("avgSpeed").textContent = avgSpeed;
+    document.getElementById("lastUpdate").textContent = lastUpdate;
+  }
 }
 
 // Removed: renderSpeedDistributionChart (chart removed from dashboard)
@@ -121,39 +130,76 @@ function updateStatsCards() {
 // Enhanced car table rendering with search and filter
 function renderCarTable() {
   const tbody = document.querySelector("#car-table tbody");
+  if (!tbody) {
+    console.warn("Table body not found");
+    return;
+  }
+
   const searchTerm =
     document.getElementById("carSearch")?.value.toLowerCase() || "";
   const statusFilter = document.getElementById("statusFilter")?.value || "all";
 
+  console.log("Filtering with:", {
+    searchTerm,
+    statusFilter,
+    totalCars: cars.length,
+  });
+
   let filteredCars = cars.filter((car) => {
     const matchesSearch =
       car.plate.toLowerCase().includes(searchTerm) ||
-      car.id.toLowerCase().includes(searchTerm);
+      car.id.toLowerCase().includes(searchTerm) ||
+      car.type.toLowerCase().includes(searchTerm) ||
+      car.color.toLowerCase().includes(searchTerm);
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "normal" && car.speed <= OVERSPEED_LIMIT) ||
-      (statusFilter === "overspeed" && car.speed > OVERSPEED_LIMIT);
+      (statusFilter === "normal" && !car.isOverspeed) ||
+      (statusFilter === "overspeed" && car.isOverspeed);
     return matchesSearch && matchesStatus;
   });
 
+  console.log("Filtered cars:", filteredCars.length);
+
   tbody.innerHTML = "";
+
+  if (filteredCars.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" style="text-align: center; padding: 2rem; color: #6b7280;">
+          <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+          <p>Không tìm thấy xe phù hợp</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
   filteredCars.forEach((car) => {
     const tr = document.createElement("tr");
     tr.className = "car-row";
     tr.dataset.id = car.id;
+
+    // Format date
+    const dateStr = new Date(car.lastUpdate).toLocaleString("vi-VN");
+
     tr.innerHTML = `
-      <td>${car.id}</td>
-      <td>${car.plate}</td>
-      <td>${car.speed}</td>
+      <td>${car.dbId}</td>
+      <td><strong>${car.plate}</strong></td>
+      <td>${car.type}</td>
+      <td><span class="color-badge">${car.color}</span></td>
+      <td><strong>${car.speed} km/h</strong></td>
+      <td style="font-size: 0.85em;">${dateStr}</td>
       <td><span class="${
-        car.speed > OVERSPEED_LIMIT ? "status-overspeed" : "status-normal"
+        car.isOverspeed ? "status-overspeed" : "status-normal"
       }">
-        ${car.speed > OVERSPEED_LIMIT ? "Vượt tốc độ" : "Bình thường"}
+        ${car.isOverspeed ? "Vượt tốc độ" : "Bình thường"}
       </span></td>
       <td>
-        <button class="btn btn-sm btn-primary" onclick="selectCar('${car.id}')">
-          <i class="fas fa-eye"></i>
-        </button>
+        ${
+          car.imagePath
+            ? `<button class="btn btn-sm" onclick="viewImage('${car.imagePath}')" title="Xem ảnh" style="background: #10b981; color: white;"><i class="fas fa-image"></i></button>`
+            : `<span style="color: #9ca3af; font-size: 0.875rem;">Không có ảnh</span>`
+        }
       </td>
     `;
     tbody.appendChild(tr);
@@ -161,36 +207,20 @@ function renderCarTable() {
 }
 
 // Enhanced notification system
-function renderNotifications() {
-  const overspeedCars = cars.filter((car) => car.speed > OVERSPEED_LIMIT);
+async function renderNotifications() {
+  const violations = await fetchRecentViolations();
   const notificationList = document.getElementById("notificationList");
   const noNotifications = document.getElementById("noNotifications");
 
-  // Add new notifications for overspeed cars
-  overspeedCars.forEach((car) => {
-    const existingNotif = notifications.find(
-      (n) => n.carId === car.id && n.type === "overspeed"
-    );
-    if (!existingNotif) {
-      notifications.unshift({
-        id: Date.now() + Math.random(),
-        carId: car.id,
-        type: "overspeed",
-        message: `Xe ${car.plate} đang vượt tốc độ: ${car.speed} km/h`,
-        time: new Date(),
-        read: false,
-      });
-    }
-  });
-
-  // Remove resolved notifications
-  notifications = notifications.filter((notif) => {
-    if (notif.type === "overspeed") {
-      const car = cars.find((c) => c.id === notif.carId);
-      return car && car.speed > OVERSPEED_LIMIT;
-    }
-    return true;
-  });
+  // Tạo notifications từ vi phạm gần đây
+  notifications = violations.map((v) => ({
+    id: v.id,
+    carId: `VEH${v.id}`,
+    type: "overspeed",
+    message: `Xe ${v.license_plate} đã vượt tốc độ: ${v.speed} km/h`,
+    time: new Date(v.date),
+    read: false,
+  }));
 
   if (notifications.length === 0) {
     notificationList.style.display = "none";
@@ -232,6 +262,70 @@ function removeNotification(id) {
 function clearAllNotifications() {
   notifications = [];
   renderNotifications();
+}
+
+// View image in modal
+function viewImage(imagePath) {
+  if (
+    !imagePath ||
+    imagePath === "Unknown" ||
+    imagePath === "GitHub_Error" ||
+    imagePath === "Upload_Failed"
+  ) {
+    alert("Không có ảnh để hiển thị");
+    return;
+  }
+
+  // Tạo modal để hiển thị ảnh
+  const modal = document.createElement("div");
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  `;
+
+  const img = document.createElement("img");
+  img.src = imagePath;
+  img.style.cssText = `
+    max-width: 90%;
+    max-height: 90%;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  `;
+
+  const closeBtn = document.createElement("button");
+  closeBtn.innerHTML = '<i class="fas fa-times"></i>';
+  closeBtn.style.cssText = `
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    color: #333;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  `;
+
+  modal.appendChild(img);
+  modal.appendChild(closeBtn);
+  document.body.appendChild(modal);
+
+  // Close modal on click
+  modal.addEventListener("click", () => {
+    document.body.removeChild(modal);
+  });
 }
 
 // Enhanced chart rendering
@@ -299,12 +393,32 @@ function renderChart(carId) {
 
 // Enhanced map rendering
 function renderMap() {
-  if (!map) {
-    map = L.map("map").setView([21.0285, 105.8542], 14);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors",
-    }).addTo(map);
+  const mapContainer = document.getElementById("map");
+  if (!mapContainer) {
+    console.warn("Map container not found");
+    return;
   }
+
+  if (!map) {
+    try {
+      map = L.map("map").setView([21.0285, 105.8542], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+        maxZoom: 19,
+      }).addTo(map);
+      console.log("✓ Map initialized");
+    } catch (error) {
+      console.error("✗ Map initialization failed:", error);
+      return;
+    }
+  }
+
+  // Force map to recalculate size
+  setTimeout(() => {
+    if (map) {
+      map.invalidateSize();
+    }
+  }, 100);
 
   Object.values(markers).forEach((m) => map.removeLayer(m));
   markers = {};
@@ -313,7 +427,7 @@ function renderMap() {
     const icon = L.divIcon({
       className: "custom-marker",
       html: `<div class="marker-content ${
-        car.speed > OVERSPEED_LIMIT ? "overspeed" : "normal"
+        car.isOverspeed ? "overspeed" : "normal"
       }">
         <i class="fas fa-car"></i>
       </div>`,
@@ -326,9 +440,7 @@ function renderMap() {
       <div style="text-align: center;">
         <strong>${car.plate}</strong><br>
         Tốc độ: ${car.speed} km/h<br>
-        Trạng thái: ${
-          car.speed > OVERSPEED_LIMIT ? "Vượt tốc độ" : "Bình thường"
-        }<br>
+        Trạng thái: ${car.isOverspeed ? "Vượt tốc độ" : "Bình thường"}<br>
         <button onclick="selectCar('${
           car.id
         }')" class="btn btn-sm btn-primary" style="margin-top: 0.5rem;">
@@ -375,18 +487,10 @@ function renderMap() {
   }
 }
 
-// Data update simulation
-function updateMockData() {
-  cars.forEach((car) => {
-    let delta = Math.floor(Math.random() * 11) - 5;
-    car.speed = Math.max(30, Math.min(90, car.speed + delta));
-    car.lat += (Math.random() - 0.5) * 0.0005;
-    car.lng += (Math.random() - 0.5) * 0.0005;
-    car.history.push({ time: Date.now(), speed: car.speed });
-    car.lastUpdate = Date.now();
-
-    if (car.history.length > 20) car.history.shift();
-  });
+// Data refresh - fetch new data from database
+async function refreshData() {
+  await fetchVehicles();
+  await updateStatsCards();
 }
 
 // Car selection
@@ -463,8 +567,116 @@ function exportData() {
   URL.revokeObjectURL(url);
 }
 
+// ================= ANALYTICS FUNCTIONS =================
+
+let hourlyViolationsChart = null;
+
+function renderHourlyViolationsChart() {
+  const canvas = document.getElementById("hourlyViolationsChart");
+  if (!canvas) {
+    console.warn("hourlyViolationsChart canvas not found");
+    return;
+  }
+
+  // Group violations by hour slots
+  const hourSlots = {};
+  for (let h = 0; h < 24; h++) {
+    const hourLabel = `${h.toString().padStart(2, "0")}h-${(h + 1)
+      .toString()
+      .padStart(2, "0")}h`;
+    hourSlots[hourLabel] = 0;
+  }
+
+  // Count violations in each hour slot
+  cars.forEach((car) => {
+    if (car.isOverspeed && car.lastUpdate) {
+      const date = new Date(car.lastUpdate);
+      const hour = date.getHours();
+      const hourLabel = `${hour.toString().padStart(2, "0")}h-${(hour + 1)
+        .toString()
+        .padStart(2, "0")}h`;
+      if (hourSlots[hourLabel] !== undefined) {
+        hourSlots[hourLabel]++;
+      }
+    }
+  });
+
+  const labels = Object.keys(hourSlots);
+  const data = Object.values(hourSlots);
+
+  // Destroy existing chart if exists
+  if (hourlyViolationsChart) {
+    hourlyViolationsChart.destroy();
+  }
+
+  const ctx = canvas.getContext("2d");
+  hourlyViolationsChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: "Số vụ vi phạm",
+          data: data,
+          backgroundColor: "rgba(239, 68, 68, 0.7)",
+          borderColor: "rgba(239, 68, 68, 1)",
+          borderWidth: 2,
+          borderRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: "top",
+        },
+        tooltip: {
+          backgroundColor: "rgba(0, 0, 0, 0.8)",
+          padding: 12,
+          titleFont: { size: 14 },
+          bodyFont: { size: 13 },
+          callbacks: {
+            label: function (context) {
+              return `Số vụ: ${context.parsed.y}`;
+            },
+          },
+        },
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            stepSize: 1,
+            font: { size: 12 },
+          },
+          grid: {
+            color: "rgba(0, 0, 0, 0.05)",
+          },
+        },
+        x: {
+          ticks: {
+            font: { size: 11 },
+            maxRotation: 45,
+            minRotation: 45,
+          },
+          grid: {
+            display: false,
+          },
+        },
+      },
+    },
+  });
+
+  console.log("✓ Hourly violations chart rendered");
+}
+
 // Enhanced event listeners
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  console.log("=== Dashboard Initializing ===");
+
   // Load saved dark mode preference
   const savedDarkMode = localStorage.getItem("darkMode") === "true";
   if (savedDarkMode) {
@@ -472,57 +684,32 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Initialize all components
-  initDashboard();
-  renderCarTable();
-  renderNotifications();
-  renderChart(selectedCarId);
-  renderMap();
-  selectCar(selectedCarId);
-  updateClock();
+  try {
+    await initDashboard();
+    renderCarTable();
+    await renderNotifications();
+    if (selectedCarId) {
+      renderChart(selectedCarId);
+    }
+    renderMap();
+    updateClock();
+    console.log("✓ Dashboard initialized");
+  } catch (error) {
+    console.error("✗ Init failed:", error);
+  }
 
   // Set up intervals
   setInterval(updateClock, 1000);
-  setInterval(() => {
-    updateMockData();
-    updateStatsCards();
-    renderCarTable();
-    renderNotifications();
-    renderChart(selectedCarId);
-    renderMap();
-  }, 5000);
 
-  // Event listeners for controls
-  document
-    .getElementById("darkModeToggle")
-    .addEventListener("click", toggleDarkMode);
-  document.getElementById("refreshData").addEventListener("click", () => {
-    updateMockData();
-    updateStatsCards();
-    renderCarTable();
-    renderNotifications();
-    renderChart(selectedCarId);
-    renderMap();
-  });
-  document.getElementById("exportData").addEventListener("click", exportData);
-  document
-    .getElementById("clearNotifications")
-    .addEventListener("click", clearAllNotifications);
+  // Setup all event listeners
+  setupAllEventListeners();
 
-  // Search and filter
-  document
-    .getElementById("carSearch")
-    ?.addEventListener("input", renderCarTable);
-  document
-    .getElementById("statusFilter")
-    ?.addEventListener("change", renderCarTable);
+  // Render analytics charts
+  renderHourlyViolationsChart();
 
-  // Table click handler
-  document.querySelector("#car-table")?.addEventListener("click", (e) => {
-    const tr = e.target.closest("tr");
-    if (tr && tr.dataset.id) {
-      selectCar(tr.dataset.id);
-    }
-  });
+  // Chatbot event listeners
+  setupChatbot();
+  setupSectionChatbot();
 
   // Navigation handled by inline script in index.html
   // Add map resize on map section show
@@ -534,14 +721,827 @@ document.addEventListener("DOMContentLoaded", () => {
         if (item.dataset.section === "chart" && speedChart) {
           speedChart.resize();
         }
-        if (item.dataset.section === "map" && map) {
-          map.invalidateSize();
+        if (item.dataset.section === "map") {
+          if (map) {
+            map.invalidateSize();
+            console.log("Map resized");
+          } else {
+            console.log("Initializing map...");
+            renderMap();
+          }
+        }
+        if (item.dataset.section === "analytics") {
+          renderHourlyViolationsChart();
         }
       }, 100);
     });
   });
 });
 
+// Centralized event listener setup
+function setupAllEventListeners() {
+  console.log("Setting up event listeners...");
+
+  // Dark mode toggle
+  const darkModeBtn = document.getElementById("darkModeToggle");
+  if (darkModeBtn) {
+    darkModeBtn.addEventListener("click", () => {
+      console.log("Dark mode clicked");
+      toggleDarkMode();
+    });
+    console.log("✓ Dark mode");
+  } else {
+    console.warn("✗ darkModeToggle not found");
+  }
+
+  // Refresh button
+  const refreshBtn = document.getElementById("refreshData");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      console.log("Refreshing...");
+      await refreshData();
+      renderCarTable();
+      await renderNotifications();
+      if (selectedCarId) renderChart(selectedCarId);
+      renderMap();
+    });
+    console.log("✓ Refresh");
+  }
+
+  // Dashboard export buttons
+  const exportDashboardPDFBtn = document.getElementById("exportDashboardPDF");
+  if (exportDashboardPDFBtn) {
+    exportDashboardPDFBtn.addEventListener("click", () => {
+      console.log("Exporting dashboard to PDF...");
+      exportDashboardToPDF();
+    });
+    console.log("✓ Export Dashboard PDF");
+  }
+
+  const exportDashboardCSVBtn = document.getElementById("exportDashboardCSV");
+  if (exportDashboardCSVBtn) {
+    exportDashboardCSVBtn.addEventListener("click", () => {
+      console.log("Exporting dashboard to CSV...");
+      exportDashboardToCSV();
+    });
+    console.log("✓ Export Dashboard CSV");
+  }
+
+  // Car List export buttons
+  const exportCarListPDFBtn = document.getElementById("exportCarListPDF");
+  if (exportCarListPDFBtn) {
+    exportCarListPDFBtn.addEventListener("click", () => {
+      console.log("Exporting car list to PDF...");
+      exportCarListToPDF();
+    });
+    console.log("✓ Export Car List PDF");
+  }
+
+  const exportCarListCSVBtn = document.getElementById("exportCarListCSV");
+  if (exportCarListCSVBtn) {
+    exportCarListCSVBtn.addEventListener("click", () => {
+      console.log("Exporting car list to CSV...");
+      exportCarListToCSV();
+    });
+    console.log("✓ Export Car List CSV");
+  }
+
+  // Analytics export buttons
+  const exportAnalyticsPDFBtn = document.getElementById("exportAnalyticsPDF");
+  if (exportAnalyticsPDFBtn) {
+    exportAnalyticsPDFBtn.addEventListener("click", () => {
+      console.log("Exporting analytics to PDF...");
+      exportAnalyticsToPDF();
+    });
+    console.log("✓ Export Analytics PDF");
+  }
+
+  const exportAnalyticsCSVBtn = document.getElementById("exportAnalyticsCSV");
+  if (exportAnalyticsCSVBtn) {
+    exportAnalyticsCSVBtn.addEventListener("click", () => {
+      console.log("Exporting analytics to CSV...");
+      exportAnalyticsToCSV();
+    });
+    console.log("✓ Export Analytics CSV");
+  }
+
+  // Clear notifications
+  const clearBtn = document.getElementById("clearNotifications");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      console.log("Clearing notifications...");
+      clearAllNotifications();
+    });
+    console.log("✓ Clear notifications");
+  }
+
+  // Search input
+  const searchInput = document.getElementById("carSearch");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      console.log("Search:", e.target.value);
+      renderCarTable();
+    });
+    console.log("✓ Search");
+  }
+
+  // Status filter
+  const filterSelect = document.getElementById("statusFilter");
+  if (filterSelect) {
+    filterSelect.addEventListener("change", (e) => {
+      console.log("Filter:", e.target.value);
+      renderCarTable();
+    });
+    console.log("✓ Filter");
+  }
+
+  // Table clicks
+  const table = document.querySelector("#car-table");
+  if (table) {
+    table.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr");
+      if (tr && tr.dataset.id) {
+        selectCar(tr.dataset.id);
+      }
+    });
+    console.log("✓ Table");
+  }
+
+  // Map controls
+  const centerMapBtn = document.getElementById("centerMap");
+  if (centerMapBtn) {
+    centerMapBtn.addEventListener("click", () => {
+      if (map) {
+        map.setView([21.0285, 105.8542], 14);
+        console.log("Map centered");
+      }
+    });
+    console.log("✓ Center map");
+  }
+
+  const fullscreenMapBtn = document.getElementById("fullscreenMap");
+  if (fullscreenMapBtn) {
+    fullscreenMapBtn.addEventListener("click", () => {
+      const mapContainer = document.getElementById("map");
+      if (mapContainer) {
+        if (mapContainer.requestFullscreen) {
+          mapContainer.requestFullscreen();
+        }
+        setTimeout(() => map?.invalidateSize(), 100);
+      }
+    });
+    console.log("✓ Fullscreen map");
+  }
+}
+
+// ================= CHATBOT FUNCTIONS =================
+
+// Setup chatbot widget (floating button)
+function setupChatbot() {
+  const toggleBtn = document.getElementById("chatToggleBtn");
+  const closeBtn = document.getElementById("chatCloseBtn");
+  const chatWindow = document.getElementById("chatWindow");
+  const chatInput = document.getElementById("chatWidgetInput");
+  const sendBtn = document.getElementById("chatWidgetSendBtn");
+
+  if (!toggleBtn || !chatWindow) return;
+
+  // Toggle chat window
+  toggleBtn.addEventListener("click", () => {
+    const isVisible = chatWindow.style.display !== "none";
+    chatWindow.style.display = isVisible ? "none" : "flex";
+  });
+
+  // Close chat window
+  closeBtn?.addEventListener("click", () => {
+    chatWindow.style.display = "none";
+  });
+
+  // Send on button click
+  sendBtn?.addEventListener("click", () => sendChatMessageWidget());
+
+  // Send on Enter key
+  chatInput?.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      sendChatMessageWidget();
+    }
+  });
+}
+
+// Setup section chatbot (sidebar tab)
+function setupSectionChatbot() {
+  const sendBtn = document.getElementById("sendChatBtn");
+  const chatInput = document.getElementById("chatInput");
+
+  if (!sendBtn || !chatInput) return;
+
+  // Send on button click
+  sendBtn.addEventListener("click", () => sendChatMessageSection());
+
+  // Send on Enter key
+  chatInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      sendChatMessageSection();
+    }
+  });
+}
+
+// Send message from widget
+async function sendChatMessageWidget() {
+  const chatInput = document.getElementById("chatWidgetInput");
+  const chatBox = document.getElementById("chatWindowBody");
+  const message = chatInput.value.trim();
+
+  if (!message) return;
+
+  // Add user message to chat
+  addMessageToChatWidget("user", message);
+  chatInput.value = "";
+
+  // Show typing indicator
+  const typingId = addTypingIndicatorWidget();
+
+  try {
+    // Call chatbot API với timeout 60 giây
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ message }),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new Error("Chatbot API error");
+    }
+
+    const data = await response.json();
+    removeTypingIndicatorWidget(typingId);
+
+    if (data.status === "success") {
+      addMessageToChatWidget("bot", data.response);
+    } else {
+      addMessageToChatWidget("bot", "Xin lỗi, tôi gặp lỗi khi xử lý yêu cầu.");
+    }
+  } catch (error) {
+    removeTypingIndicatorWidget(typingId);
+    if (error.name === "AbortError") {
+      addMessageToChatWidget(
+        "bot",
+        "⏱️ Yêu cầu hết thời gian. Vui lòng thử lại."
+      );
+    } else {
+      addMessageToChatWidget(
+        "bot",
+        "❌ Không thể kết nối với chatbot. Vui lòng thử lại sau."
+      );
+    }
+    console.error("Chatbot error:", error);
+  }
+}
+
+// Send message from section
+async function sendChatMessageSection() {
+  const chatInput = document.getElementById("chatInput");
+  const chatBox = document.getElementById("chatBox");
+  const message = chatInput.value.trim();
+
+  if (!message) return;
+
+  // Add user message to chat
+  addMessageToChatSection("user", message);
+  chatInput.value = "";
+
+  // Show typing indicator
+  const typingId = addTypingIndicatorSection();
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ message }),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      throw new Error("Chatbot API error");
+    }
+
+    const data = await response.json();
+    removeTypingIndicatorSection(typingId);
+
+    if (data.status === "success") {
+      addMessageToChatSection("bot", data.response);
+    } else {
+      addMessageToChatSection("bot", "Xin lỗi, tôi gặp lỗi khi xử lý yêu cầu.");
+    }
+  } catch (error) {
+    removeTypingIndicatorSection(typingId);
+    if (error.name === "AbortError") {
+      addMessageToChatSection(
+        "bot",
+        "⏱️ Yêu cầu hết thời gian. Vui lòng thử lại."
+      );
+    } else {
+      addMessageToChatSection(
+        "bot",
+        "❌ Không thể kết nối với chatbot. Vui lòng thử lại sau."
+      );
+    }
+    console.error("Chatbot error:", error);
+  }
+}
+
+// Add message to widget chatbox
+function addMessageToChatWidget(type, text) {
+  const chatBox = document.getElementById("chatWindowBody");
+  if (!chatBox) return;
+
+  const messageDiv = document.createElement("div");
+  messageDiv.className = `chat-message ${type}-message`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.innerHTML =
+    type === "bot"
+      ? '<i class="fas fa-robot"></i>'
+      : '<i class="fas fa-user"></i>';
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  // Convert markdown-style bold to HTML
+  const formattedText = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  content.innerHTML = formattedText.replace(/\n/g, "<br>");
+
+  messageDiv.appendChild(avatar);
+  messageDiv.appendChild(content);
+  chatBox.appendChild(messageDiv);
+
+  // Scroll to bottom
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+// Widget typing indicators
+function addTypingIndicatorWidget() {
+  const chatBox = document.getElementById("chatWindowBody");
+  if (!chatBox) return null;
+
+  const typingDiv = document.createElement("div");
+  typingDiv.className = "chat-message bot-message typing-indicator";
+  typingDiv.id = "typing-widget-" + Date.now();
+
+  typingDiv.innerHTML = `
+    <div class="message-avatar">
+      <i class="fas fa-robot"></i>
+    </div>
+    <div class="message-content">
+      <p>Đang suy nghĩ...</p>
+    </div>
+  `;
+
+  chatBox.appendChild(typingDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  return typingDiv.id;
+}
+
+function removeTypingIndicatorWidget(id) {
+  const indicator = document.getElementById(id);
+  if (indicator) {
+    indicator.remove();
+  }
+}
+
+// Section chatbot functions
+function addMessageToChatSection(type, text) {
+  const chatBox = document.getElementById("chatBox");
+  if (!chatBox) return;
+
+  const messageDiv = document.createElement("div");
+  messageDiv.className = `chat-message ${type}-message`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.innerHTML =
+    type === "bot"
+      ? '<i class="fas fa-robot"></i>'
+      : '<i class="fas fa-user"></i>';
+
+  const content = document.createElement("div");
+  content.className = "message-content";
+
+  // Convert markdown-style bold to HTML
+  const formattedText = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  content.innerHTML = formattedText.replace(/\n/g, "<br>");
+
+  messageDiv.appendChild(avatar);
+  messageDiv.appendChild(content);
+  chatBox.appendChild(messageDiv);
+
+  // Scroll to bottom
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function addTypingIndicatorSection() {
+  const chatBox = document.getElementById("chatBox");
+  if (!chatBox) return null;
+
+  const typingDiv = document.createElement("div");
+  typingDiv.className = "chat-message bot-message typing-indicator";
+  typingDiv.id = "typing-section-" + Date.now();
+
+  typingDiv.innerHTML = `
+    <div class="message-avatar">
+      <i class="fas fa-robot"></i>
+    </div>
+    <div class="message-content">
+      <p>Đang suy nghĩ...</p>
+    </div>
+  `;
+
+  chatBox.appendChild(typingDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  return typingDiv.id;
+}
+
+function removeTypingIndicatorSection(id) {
+  const indicator = document.getElementById(id);
+  if (indicator) {
+    indicator.remove();
+  }
+}
+
+function addTypingIndicator() {
+  const chatBox = document.getElementById("chatWindowBody");
+  if (!chatBox) return null;
+
+  const typingDiv = document.createElement("div");
+  typingDiv.className = "chat-message bot-message typing-indicator";
+  typingDiv.id = "typing-" + Date.now();
+
+  typingDiv.innerHTML = `
+    <div class="message-avatar">
+      <i class="fas fa-robot"></i>
+    </div>
+    <div class="message-content">
+      <p>Đang suy nghĩ...</p>
+    </div>
+  `;
+
+  chatBox.appendChild(typingDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  return typingDiv.id;
+}
+
+function removeTypingIndicator(id) {
+  const indicator = document.getElementById(id);
+  if (indicator) {
+    indicator.remove();
+  }
+}
+
 // Global functions for HTML onclick handlers
 window.selectCar = selectCar;
 window.removeNotification = removeNotification;
+
+// ================= EXPORT FUNCTIONS =================
+
+// Export Dashboard to PDF
+function exportDashboardToPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Add Vietnamese font support (using default for now)
+  doc.setFont("helvetica");
+
+  // Title
+  doc.setFontSize(18);
+  doc.text("DASHBOARD TONG QUAN", 105, 20, { align: "center" });
+
+  // Date
+  doc.setFontSize(10);
+  const now = new Date().toLocaleString("vi-VN");
+  doc.text(`Thoi gian xuat: ${now}`, 105, 30, { align: "center" });
+
+  // Statistics
+  doc.setFontSize(14);
+  doc.text("THONG KE", 20, 45);
+
+  const stats = [
+    ["Tong so xe", document.getElementById("totalCars")?.innerText || "0"],
+    [
+      "Xe vuot toc do",
+      document.getElementById("overspeedCars")?.innerText || "0",
+    ],
+    ["Toc do TB (km/h)", document.getElementById("avgSpeed")?.innerText || "0"],
+    [
+      "Cap nhat cuoi",
+      document.getElementById("lastUpdate")?.innerText || "--:--",
+    ],
+  ];
+
+  doc.autoTable({
+    startY: 50,
+    head: [["Thong so", "Gia tri"]],
+    body: stats,
+    theme: "grid",
+    headStyles: { fillColor: [59, 130, 246] },
+  });
+
+  // Recent vehicles
+  doc.setFontSize(14);
+  doc.text("DANH SACH XE MOI NHAT", 20, doc.lastAutoTable.finalY + 15);
+
+  const tableData = cars
+    .slice(0, 10)
+    .map((car) => [
+      car.plate,
+      car.speed.toFixed(1),
+      car.isOverspeed ? "Vuot toc do" : "Binh thuong",
+      new Date(car.lastUpdate).toLocaleString("vi-VN"),
+    ]);
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 20,
+    head: [["Bien so", "Toc do (km/h)", "Trang thai", "Thoi gian"]],
+    body: tableData,
+    theme: "striped",
+    headStyles: { fillColor: [59, 130, 246] },
+  });
+
+  // Save
+  doc.save(`Dashboard_${Date.now()}.pdf`);
+}
+
+// Export Dashboard to CSV
+function exportDashboardToCSV() {
+  const stats = `THONG KE TONG QUAN
+Thoi gian xuat,${new Date().toLocaleString("vi-VN")}
+
+Thong so,Gia tri
+Tong so xe,${document.getElementById("totalCars")?.innerText || "0"}
+Xe vuot toc do,${document.getElementById("overspeedCars")?.innerText || "0"}
+Toc do TB (km/h),${document.getElementById("avgSpeed")?.innerText || "0"}
+Cap nhat cuoi,${document.getElementById("lastUpdate")?.innerText || "--:--"}
+
+DANH SACH XE MOI NHAT
+Bien so,Toc do (km/h),Trang thai,Thoi gian
+`;
+
+  const csvData = cars
+    .slice(0, 10)
+    .map(
+      (car) =>
+        `${car.plate},${car.speed.toFixed(1)},${
+          car.isOverspeed ? "Vuot toc do" : "Binh thuong"
+        },${new Date(car.lastUpdate).toLocaleString("vi-VN")}`
+    )
+    .join("\n");
+
+  const fullCSV = stats + csvData;
+
+  const blob = new Blob(["\uFEFF" + fullCSV], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Dashboard_${Date.now()}.csv`;
+  link.click();
+}
+
+// Export Car List to PDF
+function exportCarListToPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Get filtered data
+  const searchTerm =
+    document.getElementById("carSearch")?.value.toLowerCase() || "";
+  const statusFilter = document.getElementById("statusFilter")?.value || "all";
+
+  const filteredCars = cars.filter((car) => {
+    const matchSearch =
+      car.plate.toLowerCase().includes(searchTerm) ||
+      car.driver.toLowerCase().includes(searchTerm);
+    const matchStatus =
+      statusFilter === "all" ||
+      (statusFilter === "overspeed" && car.isOverspeed) ||
+      (statusFilter === "normal" && !car.isOverspeed);
+    return matchSearch && matchStatus;
+  });
+
+  // Title
+  doc.setFontSize(18);
+  doc.text("DANH SACH XE", 105, 20, { align: "center" });
+
+  // Date
+  doc.setFontSize(10);
+  doc.text(`Thoi gian xuat: ${new Date().toLocaleString("vi-VN")}`, 105, 30, {
+    align: "center",
+  });
+  doc.text(`Tong so: ${filteredCars.length} xe`, 105, 36, { align: "center" });
+
+  // Table
+  const tableData = filteredCars.map((car, index) => [
+    index + 1,
+    car.plate,
+    car.speed.toFixed(1),
+    car.isOverspeed ? "Vuot" : "Binh thuong",
+    car.color,
+    car.type,
+    new Date(car.lastUpdate).toLocaleString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  ]);
+
+  doc.autoTable({
+    startY: 45,
+    head: [
+      ["#", "Bien so", "Toc do", "Trang thai", "Mau", "Loai", "Thoi gian"],
+    ],
+    body: tableData,
+    theme: "striped",
+    headStyles: { fillColor: [59, 130, 246] },
+    styles: { fontSize: 8 },
+    columnStyles: {
+      0: { cellWidth: 10 },
+      1: { cellWidth: 25 },
+      2: { cellWidth: 20 },
+      3: { cellWidth: 25 },
+      4: { cellWidth: 20 },
+      5: { cellWidth: 20 },
+      6: { cellWidth: 40 },
+    },
+  });
+
+  doc.save(`CarList_${Date.now()}.pdf`);
+}
+
+// Export Car List to CSV
+function exportCarListToCSV() {
+  const searchTerm =
+    document.getElementById("carSearch")?.value.toLowerCase() || "";
+  const statusFilter = document.getElementById("statusFilter")?.value || "all";
+
+  const filteredCars = cars.filter((car) => {
+    const matchSearch =
+      car.plate.toLowerCase().includes(searchTerm) ||
+      car.driver.toLowerCase().includes(searchTerm);
+    const matchStatus =
+      statusFilter === "all" ||
+      (statusFilter === "overspeed" && car.isOverspeed) ||
+      (statusFilter === "normal" && !car.isOverspeed);
+    return matchSearch && matchStatus;
+  });
+
+  let csv = `DANH SACH XE
+Thoi gian xuat,${new Date().toLocaleString("vi-VN")}
+Tong so,${filteredCars.length} xe
+
+STT,Bien so,Toc do (km/h),Trang thai,Mau xe,Loai xe,Thoi gian
+`;
+
+  filteredCars.forEach((car, index) => {
+    csv += `${index + 1},${car.plate},${car.speed.toFixed(1)},${
+      car.isOverspeed ? "Vuot toc do" : "Binh thuong"
+    },${car.color},${car.type},${new Date(car.lastUpdate).toLocaleString(
+      "vi-VN"
+    )}\n`;
+  });
+
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `CarList_${Date.now()}.csv`;
+  link.click();
+}
+
+// Export Analytics to PDF
+async function exportAnalyticsToPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Title
+  doc.setFontSize(18);
+  doc.text("PHAN TICH VI PHAM", 105, 20, { align: "center" });
+
+  // Date
+  doc.setFontSize(10);
+  doc.text(`Thoi gian xuat: ${new Date().toLocaleString("vi-VN")}`, 105, 30, {
+    align: "center",
+  });
+
+  // Get violations data
+  const violations = await fetchRecentViolations();
+
+  // Group by hour
+  const hourlyData = new Array(24).fill(0);
+  violations.forEach((v) => {
+    const hour = new Date(v.date).getHours();
+    hourlyData[hour]++;
+  });
+
+  // Create hourly table
+  doc.setFontSize(14);
+  doc.text("VI PHAM THEO GIO", 20, 45);
+
+  const tableData = hourlyData.map((count, hour) => [
+    `${String(hour).padStart(2, "0")}:00 - ${String(hour + 1).padStart(
+      2,
+      "0"
+    )}:00`,
+    count.toString(),
+  ]);
+
+  doc.autoTable({
+    startY: 50,
+    head: [["Khung gio", "So luong vi pham"]],
+    body: tableData,
+    theme: "striped",
+    headStyles: { fillColor: [59, 130, 246] },
+    columnStyles: {
+      0: { cellWidth: 70 },
+      1: { cellWidth: 60, halign: "center" },
+    },
+  });
+
+  // Statistics
+  const totalViolations = hourlyData.reduce((a, b) => a + b, 0);
+  const peakHour = hourlyData.indexOf(Math.max(...hourlyData));
+
+  doc.setFontSize(12);
+  const finalY = doc.lastAutoTable.finalY + 15;
+  doc.text("TONG KET:", 20, finalY);
+  doc.setFontSize(10);
+  doc.text(`- Tong so vi pham: ${totalViolations}`, 20, finalY + 7);
+  doc.text(
+    `- Gio cao diem: ${String(peakHour).padStart(2, "0")}:00 (${
+      hourlyData[peakHour]
+    } vi pham)`,
+    20,
+    finalY + 14
+  );
+
+  doc.save(`Analytics_${Date.now()}.pdf`);
+}
+
+// Export Analytics to CSV
+async function exportAnalyticsToCSV() {
+  const violations = await fetchRecentViolations();
+
+  // Group by hour
+  const hourlyData = new Array(24).fill(0);
+  violations.forEach((v) => {
+    const hour = new Date(v.date).getHours();
+    hourlyData[hour]++;
+  });
+
+  let csv = `PHAN TICH VI PHAM TOC DO
+Thoi gian xuat,${new Date().toLocaleString("vi-VN")}
+
+Khung gio,So luong vi pham
+`;
+
+  hourlyData.forEach((count, hour) => {
+    csv += `${String(hour).padStart(2, "0")}:00 - ${String(hour + 1).padStart(
+      2,
+      "0"
+    )}:00,${count}\n`;
+  });
+
+  const totalViolations = hourlyData.reduce((a, b) => a + b, 0);
+  const peakHour = hourlyData.indexOf(Math.max(...hourlyData));
+
+  csv += `\nTONG KET
+Tong so vi pham,${totalViolations}
+Gio cao diem,${String(peakHour).padStart(2, "0")}:00 (${
+    hourlyData[peakHour]
+  } vi pham)
+`;
+
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Analytics_${Date.now()}.csv`;
+  link.click();
+}

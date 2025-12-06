@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>IoT Car Overspeed Dashboard</title>
+    <title>Esys Overspeed Detection Dashboard</title>
     <link rel="stylesheet" href="style.css" />
     <link
       rel="stylesheet"
@@ -22,6 +22,9 @@
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   </head>
   <body>
     <header class="header">
@@ -29,7 +32,10 @@
         <div class="logo-container">
           <i class="fas fa-car logo-icon"></i>
         </div>
-        <h1><i class="fas fa-tachometer-alt"></i> IoT Car Dashboard</h1>
+        <h1>
+          <i class="fas fa-tachometer-alt"></i> Esys Overspeed Detection
+          Dashboard
+        </h1>
       </div>
       <div class="header-controls">
         <div class="real-time-clock" id="realTimeClock"></div>
@@ -57,9 +63,9 @@
               <i class="fas fa-list"></i>
               <span>Danh sách xe</span>
             </li>
-            <li class="nav-item" data-section="chart">
-              <i class="fas fa-chart-area"></i>
-              <span>Biểu đồ tốc độ</span>
+            <li class="nav-item" data-section="analytics">
+              <i class="fas fa-chart-bar"></i>
+              <span>Phân tích</span>
             </li>
             <li class="nav-item" data-section="map">
               <i class="fas fa-map"></i>
@@ -84,8 +90,11 @@
               <button class="btn btn-primary" id="refreshData">
                 <i class="fas fa-sync-alt"></i> Làm mới
               </button>
-              <button class="btn btn-secondary" id="exportData">
-                <i class="fas fa-download"></i> Xuất dữ liệu
+              <button class="btn btn-success" id="exportDashboardPDF">
+                <i class="fas fa-file-pdf"></i> Xuất PDF
+              </button>
+              <button class="btn btn-secondary" id="exportDashboardCSV">
+                <i class="fas fa-file-csv"></i> Xuất CSV
               </button>
             </div>
           </div>
@@ -152,6 +161,12 @@
                 <option value="normal">Bình thường</option>
                 <option value="overspeed">Vượt tốc độ</option>
               </select>
+              <button class="btn btn-success" id="exportCarListPDF">
+                <i class="fas fa-file-pdf"></i> PDF
+              </button>
+              <button class="btn btn-secondary" id="exportCarListCSV">
+                <i class="fas fa-file-csv"></i> CSV
+              </button>
             </div>
           </div>
           <div class="table-container">
@@ -160,7 +175,10 @@
                 <tr>
                   <th>ID</th>
                   <th>Biển số</th>
+                  <th>Loại xe</th>
+                  <th>Màu sắc</th>
                   <th>Tốc độ (km/h)</th>
+                  <th>Ngày giờ</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
                 </tr>
@@ -175,33 +193,92 @@
             </div>
           </div>
         </section>
+
+        <!-- Analytics Section -->
         <section
-          id="section-chart"
+          id="section-analytics"
           class="section-content"
           style="display: none"
         >
-          <div class="chart-section">
-            <div class="chart-header">
-              <h2 id="chart-title">
-                <i class="fas fa-chart-area"></i> Biểu đồ tốc độ xe
-              </h2>
-              <div class="chart-controls">
-                <button class="btn btn-sm" id="chartFullscreen">
-                  <i class="fas fa-expand"></i>
-                </button>
-                <select id="chartTimeRange">
-                  <option value="5min">5 phút</option>
-                  <option value="15min" selected>15 phút</option>
-                  <option value="30min">30 phút</option>
-                  <option value="1hour">1 giờ</option>
-                </select>
-              </div>
+          <div class="section-header">
+            <h2><i class="fas fa-chart-bar"></i> Phân tích vi phạm</h2>
+            <div class="table-controls">
+              <button class="btn btn-success" id="exportAnalyticsPDF">
+                <i class="fas fa-file-pdf"></i> Xuất PDF
+              </button>
+              <button class="btn btn-secondary" id="exportAnalyticsCSV">
+                <i class="fas fa-file-csv"></i> Xuất CSV
+              </button>
             </div>
-            <div class="chart-container-wrapper">
-              <canvas id="speedChart"></canvas>
+          </div>
+          <div class="analytics-container">
+            <div class="chart-section">
+              <div class="chart-header">
+                <h3><i class="fas fa-clock"></i> Vi phạm tốc độ theo giờ</h3>
+                <p
+                  style="
+                    color: #6b7280;
+                    font-size: 0.875rem;
+                    margin: 0.5rem 0 0 0;
+                  "
+                >
+                  Thống kê số vụ vi phạm trong từng khoảng giờ
+                </p>
+              </div>
+              <div class="chart-container" style="height: 400px; padding: 1rem">
+                <canvas id="hourlyViolationsChart"></canvas>
+              </div>
             </div>
           </div>
         </section>
+
+        <!-- Chatbot Section -->
+        <section
+          id="section-chatbot"
+          class="section-content"
+          style="display: none"
+        >
+          <div class="chatbot-container">
+            <div class="chatbot-header">
+              <h2>
+                <i class="fas fa-robot"></i> Chatbot AI - Trợ lý thông minh
+              </h2>
+              <p>Hỏi tôi về thông tin xe, tốc độ, vi phạm...</p>
+            </div>
+
+            <div class="chat-box" id="chatBox">
+              <div class="chat-message bot-message">
+                <div class="message-avatar">
+                  <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                  <p>Xin chào! Tôi có thể giúp bạn tìm hiểu về:</p>
+                  <ul>
+                    <li>📊 Tổng số xe và thống kê</li>
+                    <li>⚡ Xe vượt tốc độ</li>
+                    <li>📈 Tốc độ trung bình</li>
+                    <li>🚗 Thông tin xe theo biển số</li>
+                    <li>🎨 Thống kê theo màu và loại xe</li>
+                  </ul>
+                  <p>Hãy hỏi tôi nhé!</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="chat-input-container">
+              <input
+                type="text"
+                id="chatInput"
+                placeholder="Nhập câu hỏi của bạn... (vd: Có bao nhiêu xe vượt tốc độ?)"
+                autocomplete="off"
+              />
+              <button id="sendChatBtn" class="btn btn-primary">
+                <i class="fas fa-paper-plane"></i> Gửi
+              </button>
+            </div>
+          </div>
+        </section>
+
         <section id="section-map" class="section-content" style="display: none">
           <div class="map-section">
             <div class="map-header">
@@ -289,16 +366,76 @@
                 <span class="tech-item">Chart.js</span>
                 <span class="tech-item">Leaflet</span>
                 <span class="tech-item">Font Awesome</span>
+                <span class="tech-item">Python</span>
+                <span class="tech-item">Flask</span>
+                <span class="tech-item">MySQL</span>
+                <span class="tech-item">Ngrok Server</span>
+                <span class="tech-item">Groq AI</span>
+                <span class="tech-item">YOLOv8</span>
               </div>
             </div>
           </div>
         </section>
       </main>
     </div>
+
+    <!-- Chat Widget -->
+    <div id="chatWidget" class="chat-widget">
+      <button id="chatToggleBtn" class="chat-toggle-btn">
+        <i class="fas fa-robot"></i>
+        <span class="chat-badge" id="chatBadge">AI</span>
+      </button>
+
+      <div id="chatWindow" class="chat-window" style="display: none">
+        <div class="chat-window-header">
+          <div class="chat-header-info">
+            <i class="fas fa-robot"></i>
+            <div>
+              <h4>Chatbot AI</h4>
+              <span class="chat-status">Online</span>
+            </div>
+          </div>
+          <button id="chatCloseBtn" class="chat-close-btn">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="chat-window-body" id="chatWindowBody">
+          <div class="chat-message bot-message">
+            <div class="message-avatar">
+              <i class="fas fa-robot"></i>
+            </div>
+            <div class="message-content">
+              <p>Xin chào! 👋</p>
+              <p>Tôi có thể giúp bạn:</p>
+              <ul>
+                <li>📊 Thống kê xe</li>
+                <li>⚡ Vi phạm tốc độ</li>
+                <li>🚗 Tra cứu biển số</li>
+                <li>📈 Phân tích dữ liệu</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-window-footer">
+          <input
+            type="text"
+            id="chatWidgetInput"
+            placeholder="Nhập câu hỏi..."
+            autocomplete="off"
+          />
+          <button id="chatWidgetSendBtn" class="chat-send-btn">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <footer class="footer">
       <span
-        >© 2025 IoT Car Overspeed Dashboard | Powered by Modern Web
-        Technologies</span
+        >© 2025 ESYS Detect Car Overspeed Dashboard | From Thanh, Tinh,
+        Huy</span
       >
     </footer>
     <script src="script.js"></script>
