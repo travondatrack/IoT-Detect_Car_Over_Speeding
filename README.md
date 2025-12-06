@@ -487,15 +487,10 @@ Chúng tôi hoan nghênh mọi đóng góp! Để đóng góp:
 
 **Team ESYS**
 
-- **Thanh** - Backend Developer & AI Integration
-- **Tinh** - Frontend Developer & UI/UX Design
-- **Huy** - Database & System Architecture
+- **Bui Nhat Thanh**
+- **Nguyen Quoc Tinh**
+- **Xin Loi Huy**
 
-## 📧 Liên hệ
-
-- **Email**: esys.team@example.com
-- **GitHub**: [github.com/esys-team](https://github.com/esys-team)
-- **Website**: [esys-dashboard.com](https://esys-dashboard.com)
 
 ## 🙏 Lời cảm ơn
 
@@ -568,3 +563,4 @@ CORS(app)
 **Made with ❤️ by Team ESYS**
 
 _© 2025 ESYS Detect Car Overspeed Dashboard | From Thanh, Tinh, Huy_
+
