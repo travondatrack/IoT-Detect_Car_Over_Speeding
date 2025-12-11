@@ -1,0 +1,36 @@
+services:
+  # Backend API Service
+  - type: web
+    name: iot-car-backend
+    env: python
+    region: singapore
+    buildCommand: cd Backend && pip install -r requirements.txt
+    startCommand: cd Backend && gunicorn backend:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+    healthCheckPath: /api/status
+
+  # Static Site (Frontend)
+  - type: web
+    name: iot-car-dashboard
+    env: static
+    region: singapore
+    buildCommand: echo "No build needed"
+    staticPublishPath: .
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://iot-car-backend.onrender.com/api/*

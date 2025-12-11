@@ -1,9 +1,7 @@
-opencv-python
-easyocr
-numpy
-flask
-flask-cors
-ultralytics
-mysql-connector-python
-requests
-google-generativeai
+Flask==3.0.0
+flask-cors==4.0.0
+mysql-connector-python==8.2.0
+groq==0.11.0
+httpx==0.27.0
+gunicorn==21.2.0
+python-dotenv==1.0.0
