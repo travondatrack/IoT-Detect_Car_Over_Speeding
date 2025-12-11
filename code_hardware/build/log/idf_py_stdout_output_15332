@@ -1,0 +1,123 @@
+Command: C:\Users\ADMIN\.espressif\python_env\idf5.5_py3.13_env\Scripts\python.exe D:\nam3_hk2\esp-idf\esp-idf-v5.5.1\tools/idf_monitor.py -p COM7 -b 115200 --toolchain-prefix xtensa-esp32-elf- --target esp32 --revision 0 D:\nam3_hk2\he_thong_nhung\test\build\app-template.elf D:\nam3_hk2\he_thong_nhung\test\build\bootloader\bootloader.elf --force-color -m 'C:\Users\ADMIN\.espressif\python_env\idf5.5_py3.13_env\Scripts\python.exe' 'D:\nam3_hk2\esp-idf\esp-idf-v5.5.1\tools\idf.py' '-p' 'COM7'
+[0;32mI (13) boot: ESP-IDF v5.5.1-dirty 2nd stage bootloader[0m
+[0;32mI (13) boot: compile time Dec 11 2025 10:38:49[0m
+[0;32mI (13) boot: Multicore bootloader[0m
+[0;32mI (14) boot: chip revision: v1.1[0m
+[0;32mI (17) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (20) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (24) boot.esp32: SPI Flash Size : 4MB[0m
+[0;32mI (28) boot: Enabling RNG early entropy source...[0m
+[0;32mI (32) boot: Partition Table:[0m
+[0;32mI (35) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (41) boot:  0 nvs              WiFi data        01 02 00009000 00004000[0m
+[0;32mI (47) boot:  1 otadata          OTA data         01 00 0000d000 00002000[0m
+[0;32mI (54) boot:  2 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (61) boot:  3 ota_0            OTA app          00 10 00010000 001db000[0m
+[0;32mI (67) boot:  4 ota_1            OTA app          00 11 001f0000 001db000[0m
+[0;32mI (74) boot: End of partition table[0m
+[0;32mI (77) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=282e0h (164576) map[0m
+[0;32mI (141) esp_image: segment 1: paddr=00038308 vaddr=3ffb0000 size=06794h ( 26516) load[0m
+[0;32mI (151) esp_image: segment 2: paddr=0003eaa4 vaddr=40080000 size=01574h (  5492) load[0m
+[0;32mI (153) esp_image: segment 3: paddr=00040020 vaddr=400d0020 size=b8a7ch (756348) map[0m
+[0;32mI (413) esp_image: segment 4: paddr=000f8aa4 vaddr=40081574 size=1c998h (117144) load[0m
+[0;32mI (459) esp_image: segment 5: paddr=00115444 vaddr=50000000 size=00020h (    32) load[0m
+[0;32mI (474) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (474) boot: Disabling RNG early entropy source...[0m
+[0;32mI (484) quad_psram: This chip is ESP32-D0WD[0m
+[0;32mI (486) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (486) esp_psram: Speed: 40MHz[0m
+[0;32mI (486) esp_psram: PSRAM initialized, cache is in low/high (2-core) mode.[0m
+[0;33mW (492) esp_psram: Virtual address not enough for PSRAM, map as much as we can. 4MB is mapped[0m
+[0;32mI (500) cpu_start: Multicore app[0m
+[0;32mI (1405) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (1414) cpu_start: Pro cpu start user code[0m
+[0;32mI (1414) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (1414) app_init: Application information:[0m
+[0;32mI (1414) app_init: Project name:     app-template[0m
+[0;32mI (1418) app_init: App version:      1[0m
+[0;32mI (1422) app_init: Compile time:     Dec 11 2025 10:38:37[0m
+[0;32mI (1427) app_init: ELF file SHA256:  d4b93a876...[0m
+[0;32mI (1431) app_init: ESP-IDF:          v5.5.1-dirty[0m
+[0;32mI (1436) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (1440) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (1444) efuse_init: Chip rev:         v1.1[0m
+[0;32mI (1448) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (1454) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (1459) heap_init: At 3FFBB7D0 len 00024830 (146 KiB): DRAM[0m
+[0;32mI (1465) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (1470) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (1476) heap_init: At 4009DF0C len 000020F4 (8 KiB): IRAM[0m
+[0;32mI (1481) esp_psram: Adding pool of 4096K of PSRAM memory to heap allocator[0m
+[0;32mI (1489) spi_flash: detected chip: generic[0m
+[0;32mI (1491) spi_flash: flash io: dio[0m
+[0;32mI (1496) main_task: Started on CPU0[0m
+[0;32mI (1506) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (1506) main_task: Calling app_main()[0m
+[0;32mI (1616) wifi:wifi driver task: 3ffc37fc, prio:23, stack:6656, core=0[0m
+[0;32mI (1626) wifi:wifi firmware version: 14da9b7[0m
+[0;32mI (1626) wifi:wifi certification version: v7.0[0m
+[0;32mI (1626) wifi:config NVS flash: enabled[0m
+[0;32mI (1626) wifi:config nano formatting: disabled[0m
+[0;32mI (1636) wifi:Init data frame dynamic rx buffer num: 32[0m
+[0;32mI (1636) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (1646) wifi:Init management short buffer num: 32[0m
+[0;32mI (1646) wifi:Init static tx buffer num: 16[0m
+[0;32mI (1656) wifi:Init tx cache buffer num: 32[0m
+[0;32mI (1656) wifi:Init static rx buffer size: 1600[0m
+[0;32mI (1656) wifi:Init static rx buffer num: 10[0m
+[0;32mI (1666) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (1666) wifi_init: rx ba win: 6[0m
+[0;32mI (1666) wifi_init: accept mbox: 6[0m
+[0;32mI (1676) wifi_init: tcpip mbox: 32[0m
+[0;32mI (1676) wifi_init: udp mbox: 6[0m
+[0;32mI (1676) wifi_init: tcp mbox: 6[0m
+[0;32mI (1686) wifi_init: tcp tx win: 5760[0m
+[0;32mI (1686) wifi_init: tcp rx win: 5760[0m
+[0;32mI (1686) wifi_init: tcp mss: 1440[0m
+[0;32mI (1696) wifi_init: WiFi/LWIP prefer SPIRAM[0m
+[0;32mI (1696) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (1696) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (1706) phy_init: phy_version 4861,b71b5ad,Aug  5 2025,11:16:06[0m
+[0;32mI (1776) wifi:mode : sta (fc:e8:c0:ce:6e:94)[0m
+[0;32mI (1786) wifi:enable tsf[0m
+[0;32mI (1786) cam_hal: cam init ok[0m
+[0;32mI (1786) sccb-ng: pin_sda 26 pin_scl 27[0m
+[0;32mI (1796) sccb-ng: sccb_i2c_port=1[0m
+[0;32mI (1826) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (1826) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (1836) camera: Camera PID=0x26 VER=0x42 MIDL=0x7f MIDH=0xa2[0m
+[0;32mI (1836) camera: Detected OV2640 camera[0m
+[0;32mI (1836) camera: Detected camera at address=0x30[0m
+[0;32mI (1856) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (1906) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (1926) cam_hal: PSRAM DMA mode disabled[0m
+[0;32mI (1926) cam_hal: buffer_size: 32768, half_buffer_size: 4096, node_buffer_size: 2048, node_cnt: 16, total_cnt: 15[0m
+[0;32mI (1936) cam_hal: Allocating 61440 Byte frame buffer in PSRAM[0m
+[0;32mI (1936) cam_hal: cam config ok[0m
+[0;32mI (1936) ov2640: Set PLL: clk_2x: 0, clk_div: 0, pclk_auto: 0, pclk_div: 8[0m
+[1;31mE (2016) gpio: gpio_install_isr_service(526): GPIO isr service already installed[0m
+[0;32mI (2016) SPEED_CAM: System Started[0m
+[0;32mI (2036) main_task: Returned from app_main()[0m
+[0;32mI (2116) wifi:connected with test1, aid = 4, channel 6, BW20, bssid = ca:5e:a9:22:e6:a6[0m
+[0;32mI (2116) wifi:security: WPA2-PSK, phy: bgn, rssi: -59[0m
+[0;32mI (2116) wifi:pm start, type: 1[0m
+
+[0;32mI (2116) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (2136) wifi:AP's beacon interval = 102400 us, DTIM period = 3[0m
+[0;32mI (3216) esp_netif_handlers: sta ip: 192.168.137.17, mask: 255.255.255.0, gw: 192.168.137.1[0m
+[0;32mI (3216) SPEED_CAM: Connected! IP: 192.168.137.17[0m
+[0;32mI (93166) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (94646) wifi:<ba-add>idx:0 (ifx:0, ca:5e:a9:22:e6:a6), tid:0, ssn:11, winSize:64[0m
+[0;32mI (96996) SPEED_CAM: Upload Status: 200[0m
+[0;32mI (160996) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (164866) SPEED_CAM: Upload Status: 200[0m
+[0;32mI (192926) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (197116) SPEED_CAM: Upload Status: 200[0m
+[0;32mI (234766) SPEED_CAM: Sending to Local Bridge...[0m
+[0;33mW (245486) HTTP_CLIENT: Connection timed out before data was ready![0m
+[0;32mI (297886) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (306166) SPEED_CAM: Upload Status: 200[0m
+[0;32mI (365076) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (373136) SPEED_CAM: Upload Status: 200[0m
+[0;32mI (381736) SPEED_CAM: Sending to Local Bridge...[0m
+[0;32mI (390976) SPEED_CAM: Upload Status: 200[0m

@@ -1251,7 +1251,7 @@
             "type": "LIBRARY",
             "lib": "__idf_main",
             "reqs": [ "nvs_flash", "esp_wifi", "esp_http_server", "esp_timer", "driver", "esp_http_client" ],
-            "priv_reqs": [ "espressif__esp32-camera" ],
+            "priv_reqs": [ "spiffs", "espressif__esp32-camera" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp32-camera" ],
             "file": "D:/nam3_hk2/he_thong_nhung/test/build/esp-idf/main/libmain.a",
@@ -2938,7 +2938,7 @@
             "dir": "D:/nam3_hk2/he_thong_nhung/test/main",
             "lib": "__idf_main",
             "reqs": [ "nvs_flash", "esp_wifi", "esp_http_server", "esp_timer", "driver", "esp_http_client" ],
-            "priv_reqs": [ "espressif__esp32-camera" ],
+            "priv_reqs": [ "spiffs", "espressif__esp32-camera" ],
             "managed_reqs": [],
             "managed_priv_reqs": [ "espressif__esp32-camera" ],
             "include_dirs": [ "." ]

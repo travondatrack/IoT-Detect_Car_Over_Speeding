@@ -8,5 +8,6 @@ idf_component_register(
     REQUIRES            # optional, list the public requirements (component names)
     PRIV_REQUIRES       # optional, list the private requirements
     INCLUDE_DIRS "."
+    PRIV_REQUIRES spiffs
     REQUIRES nvs_flash esp_wifi esp_http_server esp_timer driver esp_http_client
 )
