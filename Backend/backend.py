@@ -383,14 +383,28 @@ def get_violations():
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         
+        # Lấy last_id từ query params để chỉ lấy vi phạm mới
+        last_id = request.args.get('last_id', 0, type=int)
+        
         # SELECT với image_path để xem ảnh
-        cursor.execute("""
-            SELECT id, date, speed, license_plate, color, type, image_path
-            FROM vehicle_logs
-            WHERE is_overspeed = 1
-            ORDER BY date DESC
-            LIMIT 10
-        """)
+        if last_id > 0:
+            # Chỉ lấy vi phạm mới hơn last_id
+            cursor.execute("""
+                SELECT id, date, speed, license_plate, color, type, image_path
+                FROM vehicle_logs
+                WHERE is_overspeed = 1 AND id > %s
+                ORDER BY date DESC
+                LIMIT 20
+            """, (last_id,))
+        else:
+            # Lấy 10 vi phạm gần nhất
+            cursor.execute("""
+                SELECT id, date, speed, license_plate, color, type, image_path
+                FROM vehicle_logs
+                WHERE is_overspeed = 1
+                ORDER BY date DESC
+                LIMIT 10
+            """)
         
         violations = cursor.fetchall()
         
