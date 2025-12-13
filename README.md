@@ -48,6 +48,12 @@ Hệ thống giám sát và phát hiện vi phạm tốc độ thời gian thự
 
 - **Tìm kiếm**: Tìm kiếm theo biển số, loại xe
 - **Bộ lọc**: Lọc theo trạng thái (Tất cả / Bình thường / Vượt tốc độ)
+- **Popup thông báo**: Cảnh báo popup tự động khi có xe mới vượt tốc độ được cập nhật từ DB
+  - Hiển thị thông tin chi tiết: biển số, tốc độ, loại xe, màu sắc, thời gian
+  - Hiển thị hình ảnh vi phạm (nếu có)
+  - Hiệu ứng động, âm thanh cảnh báo
+  - Tự động đóng sau 10 giây hoặc đóng thủ công
+  - Xem chi tiết xe từ popup
 - **Thông tin chi tiết**: Biển số, tốc độ, màu xe, loại xe, thời gian
 - **Xem ảnh**: Hiển thị ảnh phương tiện bị phát hiện
 - **Xuất danh sách**: Export PDF/CSV

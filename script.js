@@ -38,9 +38,6 @@ async function fetchVehicles() {
             speed: parseFloat(vehicle.speed) || 0,
           },
         ],
-        driver: vehicle.type || "Unknown",
-        color: vehicle.color || "Unknown",
-        type: vehicle.type || "Unknown",
         lastUpdate: new Date(vehicle.date).getTime(),
         isOverspeed: vehicle.is_overspeed === 1 || vehicle.is_overspeed === "1",
         imagePath: vehicle.image_path,
@@ -169,9 +166,7 @@ function renderCarTable() {
   let filteredCars = cars.filter((car) => {
     const matchesSearch =
       car.plate.toLowerCase().includes(searchTerm) ||
-      car.id.toLowerCase().includes(searchTerm) ||
-      car.type.toLowerCase().includes(searchTerm) ||
-      car.color.toLowerCase().includes(searchTerm);
+      car.id.toLowerCase().includes(searchTerm);
     const matchesStatus =
       statusFilter === "all" ||
       (statusFilter === "normal" && !car.isOverspeed) ||
@@ -186,7 +181,7 @@ function renderCarTable() {
   if (filteredCars.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" style="text-align: center; padding: 2rem; color: #6b7280;">
+        <td colspan="6" style="text-align: center; padding: 2rem; color: #6b7280;">
           <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
           <p>Không tìm thấy xe phù hợp</p>
         </td>
@@ -206,8 +201,6 @@ function renderCarTable() {
     tr.innerHTML = `
       <td>${car.dbId}</td>
       <td><strong>${car.plate}</strong></td>
-      <td>${car.type}</td>
-      <td><span class="color-badge">${car.color}</span></td>
       <td><strong>${car.speed} km/h</strong></td>
       <td style="font-size: 0.85em;">${dateStr}</td>
       <td><span class="${
@@ -248,11 +241,9 @@ function checkForNewSpeedingViolations(previousCars, currentCars) {
   });
 
   // Show popup for each new violation
-  newViolations.forEach((car, index) => {
-    setTimeout(() => {
-      showSpeedingViolationPopup(car);
-      playNotificationSound();
-    }, index * 500); // Stagger popups by 500ms
+  newViolations.forEach((car) => {
+    showSpeedingViolationPopup(car);
+    playNotificationSound();
   });
 }
 
@@ -275,14 +266,6 @@ function showSpeedingViolationPopup(car) {
           <div class="info-row">
             <span class="label"><i class="fas fa-tachometer-alt"></i> Tốc độ:</span>
             <span class="value speed-value">${car.speed} km/h</span>
-          </div>
-          <div class="info-row">
-            <span class="label"><i class="fas fa-tag"></i> Loại xe:</span>
-            <span class="value">${car.type}</span>
-          </div>
-          <div class="info-row">
-            <span class="label"><i class="fas fa-palette"></i> Màu sắc:</span>
-            <span class="value">${car.color}</span>
           </div>
           <div class="info-row">
             <span class="label"><i class="fas fa-clock"></i> Thời gian:</span>
@@ -314,14 +297,14 @@ function showSpeedingViolationPopup(car) {
 
   document.body.appendChild(popup);
 
-  // Animate in
-  setTimeout(() => popup.classList.add("show"), 10);
+  // Animate in ngay lập tức
+  requestAnimationFrame(() => popup.classList.add("show"));
 
-  // Auto remove after 10 seconds
+  // Auto remove after 12 seconds
   setTimeout(() => {
     popup.classList.remove("show");
     setTimeout(() => popup.remove(), 300);
-  }, 10000);
+  }, 12000);
 }
 
 // Play notification sound
@@ -658,8 +641,6 @@ function showCarDetailModal(carId) {
 
   // Tab 1: General Info
   document.getElementById("detailPlate").textContent = car.plate;
-  document.getElementById("detailType").textContent = car.type;
-  document.getElementById("detailColor").textContent = car.color;
   document.getElementById("detailSpeed").innerHTML = `<strong style="color: ${
     car.isOverspeed ? "var(--danger-color)" : "var(--success-color)"
   };">${car.speed} km/h</strong>`;
@@ -1601,8 +1582,6 @@ function exportCarListToPDF() {
     car.plate,
     car.speed.toFixed(1),
     car.isOverspeed ? "Vuot" : "Binh thuong",
-    car.color,
-    car.type,
     new Date(car.lastUpdate).toLocaleString("vi-VN", {
       day: "2-digit",
       month: "2-digit",
@@ -1614,21 +1593,17 @@ function exportCarListToPDF() {
 
   doc.autoTable({
     startY: 45,
-    head: [
-      ["#", "Bien so", "Toc do", "Trang thai", "Mau", "Loai", "Thoi gian"],
-    ],
+    head: [["#", "Bien so", "Toc do", "Trang thai", "Thoi gian"]],
     body: tableData,
     theme: "striped",
     headStyles: { fillColor: [59, 130, 246] },
     styles: { fontSize: 8 },
     columnStyles: {
       0: { cellWidth: 10 },
-      1: { cellWidth: 25 },
-      2: { cellWidth: 20 },
-      3: { cellWidth: 25 },
-      4: { cellWidth: 20 },
-      5: { cellWidth: 20 },
-      6: { cellWidth: 40 },
+      1: { cellWidth: 40 },
+      2: { cellWidth: 25 },
+      3: { cellWidth: 30 },
+      4: { cellWidth: 50 },
     },
   });
 
@@ -1656,15 +1631,13 @@ function exportCarListToCSV() {
 Thoi gian xuat,${new Date().toLocaleString("vi-VN")}
 Tong so,${filteredCars.length} xe
 
-STT,Bien so,Toc do (km/h),Trang thai,Mau xe,Loai xe,Thoi gian
+STT,Bien so,Toc do (km/h),Trang thai,Thoi gian
 `;
 
   filteredCars.forEach((car, index) => {
     csv += `${index + 1},${car.plate},${car.speed.toFixed(1)},${
       car.isOverspeed ? "Vuot toc do" : "Binh thuong"
-    },${car.color},${car.type},${new Date(car.lastUpdate).toLocaleString(
-      "vi-VN"
-    )}\n`;
+    },${new Date(car.lastUpdate).toLocaleString("vi-VN")}\n`;
   });
 
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
