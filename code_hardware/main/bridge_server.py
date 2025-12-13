@@ -5,7 +5,7 @@ from datetime import datetime
 
 # --- CẤU HÌNH ---
 # Địa chỉ Ngrok Server đích
-NGROK_URL = "http://unexpeditious-vasoinhibitory-tameika.ngrok-free.dev/upload"
+NGROK_URL = "http://nonaphetic-respirational-allena.ngrok-free.dev/upload"
 # Thư mục lưu ảnh trên máy tính
 SAVE_FOLDER = "captured_images"
 
