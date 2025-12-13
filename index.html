@@ -50,9 +50,6 @@
     </header>
     <div class="container">
       <aside class="sidebar-nav">
-        <div class="sidebar-header">
-          <h3><i class="fas fa-bars"></i> Menu</h3>
-        </div>
         <nav>
           <ul>
             <li class="nav-item active" data-section="dashboard">
@@ -169,7 +166,7 @@
               </button>
             </div>
           </div>
-          <div class="table-container">
+          <div class="table-container" id="carTableContainer">
             <table id="car-table">
               <thead>
                 <tr>
@@ -460,5 +457,82 @@
         });
       });
     </script>
+
+    <!-- Car Detail Modal with Tabs -->
+    <div id="carDetailModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>
+            <i class="fas fa-car"></i> Chi tiết xe
+            <span id="modalCarPlate"></span>
+          </h2>
+          <button class="modal-close" id="closeCarDetailModal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <div class="modal-tabs">
+          <button class="tab-btn active" data-tab="general">
+            <i class="fas fa-info-circle"></i> Thông tin chung
+          </button>
+          <button class="tab-btn" data-tab="image">
+            <i class="fas fa-image"></i> Hình ảnh
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Tab 1: General Info -->
+          <div class="tab-content active" id="tab-general">
+            <div class="info-grid">
+              <div class="info-item">
+                <label><i class="fas fa-car"></i> Biển số:</label>
+                <span id="detailPlate">-</span>
+              </div>
+              <div class="info-item">
+                <label><i class="fas fa-tag"></i> Loại xe:</label>
+                <span id="detailType">-</span>
+              </div>
+              <div class="info-item">
+                <label><i class="fas fa-palette"></i> Màu sắc:</label>
+                <span id="detailColor">-</span>
+              </div>
+              <div class="info-item">
+                <label
+                  ><i class="fas fa-tachometer-alt"></i> Tốc độ hiện tại:</label
+                >
+                <span id="detailSpeed">-</span>
+              </div>
+              <div class="info-item">
+                <label><i class="fas fa-clock"></i> Cập nhật lần cuối:</label>
+                <span id="detailLastUpdate">-</span>
+              </div>
+              <div class="info-item">
+                <label
+                  ><i class="fas fa-exclamation-triangle"></i> Trạng
+                  thái:</label
+                >
+                <span id="detailStatus">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Image -->
+          <div class="tab-content" id="tab-image">
+            <div class="image-container">
+              <h3><i class="fas fa-camera"></i> Hình ảnh vi phạm</h3>
+              <div id="detailImageContainer">
+                <!-- Will be populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="closeModalBtn">
+            <i class="fas fa-times"></i> Đóng
+          </button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

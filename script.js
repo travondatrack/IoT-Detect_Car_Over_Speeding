@@ -1,6 +1,7 @@
 // ================= CẤU HÌNH API =================
-const API_BASE_URL = "https://esys-chatbot.onrender.com/api"; // Flask backend API
-const CHATBOT_API_URL = "https://esys-chatbot.onrender.com/api"; // Chatbot API (cùng port)
+// ================= CẤU HÌNH API =================
+const API_BASE_URL = "http://172.20.10.4:5000"; // Flask backend API
+const CHATBOT_API_URL = "http://172.20.10.4:5000"; // Chatbot API (cùng port)
 const OVERSPEED_LIMIT = 50; // Giống với backend
 
 // ================= BIẾN TOÀN CỤC =================
@@ -11,16 +12,19 @@ let map;
 let markers = {};
 let notifications = [];
 let isDarkMode = false;
+let lastSeenViolationId = 0; // Track last seen violation
+let isFirstLoad = true; // Prevent notification on first load
 
 // ================= HÀM GỌI API =================
 
 async function fetchVehicles() {
   try {
-    const response = await fetch(`${API_BASE_URL}/vehicles`);
+    const response = await fetch(`${API_BASE_URL}/api/vehicles`);
     const result = await response.json();
 
     if (result.status === "success") {
       // Chuyển đổi dữ liệu từ DB sang format frontend
+      const previousCars = [...cars];
       cars = result.data.map((vehicle) => ({
         id: `VEH${vehicle.id}`,
         dbId: vehicle.id,
@@ -42,6 +46,12 @@ async function fetchVehicles() {
         imagePath: vehicle.image_path,
       }));
 
+      // Check for new speeding violations (only after first load)
+      if (!isFirstLoad && previousCars.length > 0) {
+        checkForNewSpeedingViolations(previousCars, cars);
+      }
+      isFirstLoad = false;
+
       if (cars.length > 0 && !selectedCarId) {
         selectedCarId = cars[0].id;
       }
@@ -57,7 +67,7 @@ async function fetchVehicles() {
 
 async function fetchStats() {
   try {
-    const response = await fetch(`${API_BASE_URL}/stats`);
+    const response = await fetch(`${API_BASE_URL}/api/stats`);
     const result = await response.json();
 
     if (result.status === "success") {
@@ -72,10 +82,21 @@ async function fetchStats() {
 
 async function fetchRecentViolations() {
   try {
-    const response = await fetch(`${API_BASE_URL}/violations`);
+    // Lấy last seen violation ID để chỉ fetch vi phạm mới
+    const lastId = lastSeenViolationId || 0;
+    const response = await fetch(
+      `${API_BASE_URL}/api/violations?last_id=${lastId}`
+    );
     const result = await response.json();
 
     if (result.status === "success") {
+      // Update last seen violation ID
+      if (result.data.length > 0) {
+        const maxId = Math.max(...result.data.map((v) => v.id));
+        if (maxId > lastSeenViolationId) {
+          lastSeenViolationId = maxId;
+        }
+      }
       return result.data;
     }
     return [];
@@ -204,6 +225,124 @@ function renderCarTable() {
     `;
     tbody.appendChild(tr);
   });
+}
+
+// Check for new speeding violations and show popup
+function checkForNewSpeedingViolations(previousCars, currentCars) {
+  const newViolations = [];
+
+  currentCars.forEach((currentCar) => {
+    // Check if this is a new car or existing car with new violation
+    const previousCar = previousCars.find((c) => c.dbId === currentCar.dbId);
+
+    if (currentCar.isOverspeed) {
+      // New car with violation
+      if (!previousCar) {
+        newViolations.push(currentCar);
+      }
+      // Existing car that just started violating
+      else if (!previousCar.isOverspeed) {
+        newViolations.push(currentCar);
+      }
+    }
+  });
+
+  // Show popup for each new violation
+  newViolations.forEach((car, index) => {
+    setTimeout(() => {
+      showSpeedingViolationPopup(car);
+      playNotificationSound();
+    }, index * 500); // Stagger popups by 500ms
+  });
+}
+
+// Show modern toast notification for speeding violation
+function showSpeedingViolationPopup(car) {
+  const popup = document.createElement("div");
+  popup.className = "violation-popup";
+  popup.innerHTML = `
+    <div class="violation-popup-content">
+      <div class="violation-popup-header">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h3>CẢNH BÁO VI PHẠM TỐC ĐỘ!</h3>
+      </div>
+      <div class="violation-popup-body">
+        <div class="violation-info">
+          <div class="info-row">
+            <span class="label"><i class="fas fa-car"></i> Biển số:</span>
+            <span class="value">${car.plate}</span>
+          </div>
+          <div class="info-row">
+            <span class="label"><i class="fas fa-tachometer-alt"></i> Tốc độ:</span>
+            <span class="value speed-value">${car.speed} km/h</span>
+          </div>
+          <div class="info-row">
+            <span class="label"><i class="fas fa-tag"></i> Loại xe:</span>
+            <span class="value">${car.type}</span>
+          </div>
+          <div class="info-row">
+            <span class="label"><i class="fas fa-palette"></i> Màu sắc:</span>
+            <span class="value">${car.color}</span>
+          </div>
+          <div class="info-row">
+            <span class="label"><i class="fas fa-clock"></i> Thời gian:</span>
+            <span class="value">${new Date(car.lastUpdate).toLocaleString(
+              "vi-VN"
+            )}</span>
+          </div>
+        </div>
+        ${
+          car.imagePath && car.imagePath !== "Unknown"
+            ? `
+          <div class="violation-image">
+            <img src="${car.imagePath}" alt="Vi phạm" />
+          </div>
+        `
+            : ""
+        }
+      </div>
+      <div class="violation-popup-footer">
+        <button class="btn-view-detail" onclick="viewCarDetail('${car.id}')">
+          <i class="fas fa-eye"></i> Xem chi tiết
+        </button>
+        <button class="btn-close-popup" onclick="this.closest('.violation-popup').remove()">
+          <i class="fas fa-times"></i> Đóng
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(popup);
+
+  // Animate in
+  setTimeout(() => popup.classList.add("show"), 10);
+
+  // Auto remove after 10 seconds
+  setTimeout(() => {
+    popup.classList.remove("show");
+    setTimeout(() => popup.remove(), 300);
+  }, 10000);
+}
+
+// Play notification sound
+function playNotificationSound() {
+  try {
+    const audio = new Audio(
+      "data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZRQ0PVqzn77NeGA0/nNzyym8mBS6AzvLZiTYJGmi+7OWcTgwNUKfk77RiHAU3kdXyzHktBSV3xfDdkT8KFF+06+ynVRUKRqDg8r1rIAQxh9H0z4IyBiJuvO/jmkQOD1as5+2zXxkNP53d8shoJQQrgc3w14k3CRlqvu3mm04NEk+o5e60YRsFN5LU8s16LAUleMPu4JE/ChRftOrtn1cVCkaf4PKzah0FMYjR9M97MAUibb/v4ppFDg9Wreftsl4YDT+e3PKzXxoKKoLO89CKPAYZZ77s5ppODRJQqOTutGEbBTeX1PLMey0FJXnD7uCRPwoUX7Tq7Z9XFQpGn+Dxs2odBTGI0fTPey8FIm2/7+KaSQ4PVq3n7bJeGA0/nt3ys18aCimDzPPRijwHGWe+7OWcTQ0SUank8LVgGwU2ltXyzXwrBiV5w+7fkj0KFF+06+2eSBUKRqDi8bRqHQYwiNH0z3swBiBvv+7imkgNEFes5+yzXRgOP6Dc8rNfGgophM3z0Ik8BhlpvuzmmlAMEVKo5fC1XxwGN5bU8s18KwYlecPu35I+ChVftuvtmkcVCkeh4vCzaR0GMYjP88+DMQUhb7/v35pHDRFYrOfutFwYDT+g3PKyXhoKKYXM89CIPAcZaL/u5ZpQDBFSqeXxtV8bBjeW1fLPfiwFJHjG7t+SPwoVYLTt7JlHFQpHouLytGkdBjGHzvPPgzEEIW/A7+CaSA0RWK3n7rNcGQ0/n93xsl0aCimGyvPRhzsHGWe+7eWdTw0SUqnl8bVfGgY3ltXy0HwrBCR5xvDfkT0KFWCy7e2YRxUJSKLi8bNpHAQxiM7yz4MxBCBwwO/gmEgMEViu5++zXRgNP53d8rNeGgkoh8rz0oc7BxlnvezmnlAOElGo5fC0XxsHOJXV8tB8KwQkd8bw4JE9ChVfsO3tl0gVCkii4fCyaxsEMofO8s6EMQQgcMDu4JhIDRBYr+jvtFwZDT+d3fGzXRsKKIjK89KHPAYZZ77r5p1QDhFRp+XwtWAbBziW1fLQfCwGI3jG8N+RPQoUXrLs7pdIFglHouLwsmsaBDKHzvPOhDEEH3DC7+GYRw0PWrDo7bVeGQ0+nt3xs14aCiiIyvTShzsGGme/6+adUA0SUajk8LRgGwc4ltXy0HwtBCR4x+/ekD0KFF6y7O6WRxUJR6Lh8LNqGgQyh87zzIQxBR9wwu/hmkYNEFqw6O21XhoNPp7d8bNeGgkoh8v00Ya7CBppv+vnnVENEVCo5PC0YRsFOJbV8s98LQUjesfv35A9CxVesuzrmkgVCUii4PGzaRsEMojQ8s2DMgUfcMHu4ppIDRBbrujstWAbDT2d3vKzXhsJKIfM9NGGOgYaaL/r551QDRFQP+TwtGIbBTeU1fHOfC0GJHLI7+CRPwsUXrHt7ZlHFwpIouLxsmkbBDGIzvLOhDAEIG/A7+OZSQ0QWq7o7LRfGg09nd7xsl4aCiiHzPTRhjsGGmi/7OedUQ4RUKjl8LVhGgY3lNXxzXssBCRyyO/gkT8KFV+x7e2ZSBcKSKLi8bNpGwQxiM7yzoQxAyBvwO/jmUkNEFuv6O20XxsOPZ3e8bJeGgooicv00IQ7BhpowO3mnEsNEVCo5fC1YRsGNpTV8c18LAQjcsjv4ZI/ChVfsO3smEkUCkig4vGyahoFMYnO8s6EMAQ="
+    );
+    audio.volume = 0.3;
+    audio.play().catch(() => {});
+  } catch (e) {
+    // Silently fail if audio doesn't work
+  }
+}
+
+// View car detail from popup
+function viewCarDetail(carId) {
+  selectedCarId = carId;
+  showCarDetailModal(carId);
+  // Close all popups
+  document.querySelectorAll(".violation-popup").forEach((p) => p.remove());
 }
 
 // Enhanced notification system
@@ -496,24 +635,67 @@ async function refreshData() {
 // Car selection
 function selectCar(carId) {
   selectedCarId = carId;
-  renderChart(carId);
 
-  // Navigate to chart section
-  document
-    .querySelectorAll(".nav-item")
-    .forEach((i) => i.classList.remove("active"));
-  document
-    .querySelector('.nav-item[data-section="chart"]')
-    .classList.add("active");
-  document
-    .querySelectorAll(".section-content")
-    .forEach((s) => (s.style.display = "none"));
-  document.getElementById("section-chart").style.display = "block";
+  // Show modal instead of navigating to chart section
+  showCarDetailModal(carId);
 
   // Highlight table row
   document.querySelectorAll(".car-row").forEach((row) => {
     row.classList.toggle("selected", row.dataset.id === carId);
   });
+}
+
+// Show car detail modal with tabs
+function showCarDetailModal(carId) {
+  const car = cars.find((c) => c.id === carId);
+  if (!car) return;
+
+  const modal = document.getElementById("carDetailModal");
+  modal.classList.add("show");
+
+  // Update modal title
+  document.getElementById("modalCarPlate").textContent = car.plate;
+
+  // Tab 1: General Info
+  document.getElementById("detailPlate").textContent = car.plate;
+  document.getElementById("detailType").textContent = car.type;
+  document.getElementById("detailColor").textContent = car.color;
+  document.getElementById("detailSpeed").innerHTML = `<strong style="color: ${
+    car.isOverspeed ? "var(--danger-color)" : "var(--success-color)"
+  };">${car.speed} km/h</strong>`;
+  document.getElementById("detailLastUpdate").textContent = new Date(
+    car.lastUpdate
+  ).toLocaleString("vi-VN");
+  document.getElementById("detailStatus").innerHTML = `<span class="${
+    car.isOverspeed ? "status-overspeed" : "status-normal"
+  }">${car.isOverspeed ? "Vượt tốc độ" : "Bình thường"}</span>`;
+
+  // Tab 2: Image
+  const imageContainer = document.getElementById("detailImageContainer");
+  if (car.imagePath) {
+    imageContainer.innerHTML = `<img src="${car.imagePath}" alt="Hình ảnh xe ${car.plate}" onerror="this.parentElement.innerHTML='<div class=\\'no-image\\'><i class=\\'fas fa-image\\'></i><p>Không thể tải hình ảnh</p></div>'">`;
+  } else {
+    imageContainer.innerHTML =
+      '<div class="no-image"><i class="fas fa-image"></i><p>Chưa có hình ảnh vi phạm</p></div>';
+  }
+}
+
+// Close modal
+function hideCarDetailModal() {
+  const modal = document.getElementById("carDetailModal");
+  modal.classList.remove("show");
+
+  // Reset to first tab
+  document
+    .querySelectorAll(".tab-btn")
+    .forEach((btn) => btn.classList.remove("active"));
+  document
+    .querySelectorAll(".tab-content")
+    .forEach((content) => content.classList.remove("active"));
+  document
+    .querySelector(".tab-btn[data-tab='general']")
+    .classList.add("active");
+  document.getElementById("tab-general").classList.add("active");
 }
 
 // Real-time clock
@@ -700,6 +882,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Set up intervals
   setInterval(updateClock, 1000);
+
+  // Auto refresh data every 5 seconds
+  setInterval(async () => {
+    await fetchVehicles();
+    await updateStatsCards();
+    renderCarTable();
+    if (selectedCarId) {
+      updateMapMarkers();
+    }
+  }, 5000);
 
   // Setup all event listeners
   setupAllEventListeners();
@@ -892,6 +1084,52 @@ function setupAllEventListeners() {
     });
     console.log("✓ Fullscreen map");
   }
+
+  // Modal controls
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  const closeModalButton = document.getElementById("closeCarDetailModal");
+  const modal = document.getElementById("carDetailModal");
+
+  if (closeModalBtn) {
+    closeModalBtn.addEventListener("click", () => {
+      hideCarDetailModal();
+    });
+  }
+
+  if (closeModalButton) {
+    closeModalButton.addEventListener("click", () => {
+      hideCarDetailModal();
+    });
+  }
+
+  // Close modal on background click
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        hideCarDetailModal();
+      }
+    });
+  }
+
+  // Tab switching
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tabName = btn.dataset.tab;
+
+      // Remove active class from all tabs
+      tabBtns.forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((content) => {
+        content.classList.remove("active");
+      });
+
+      // Add active class to clicked tab
+      btn.classList.add("active");
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+    });
+  });
+
+  console.log("✓ Modal and tabs setup");
 }
 
 // ================= CHATBOT FUNCTIONS =================
@@ -966,7 +1204,7 @@ async function sendChatMessageWidget() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+    const response = await fetch(`${CHATBOT_API_URL}/api/chatbot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1025,7 +1263,7 @@ async function sendChatMessageSection() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+    const response = await fetch(`${CHATBOT_API_URL}/api/chatbot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
