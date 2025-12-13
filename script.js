@@ -1,7 +1,7 @@
 // ================= CẤU HÌNH API =================
 // ================= CẤU HÌNH API =================
-const API_BASE_URL = "https://esys-chatbot.onrender.com/api"; // Flask backend API
-const CHATBOT_API_URL = "https://esys-chatbot.onrender.com/api"; // Chatbot API (cùng port)
+const API_BASE_URL = "http://172.20.10.4:5000"; // Flask backend API
+const CHATBOT_API_URL = "http://172.20.10.4:5000"; // Chatbot API (cùng port)
 const OVERSPEED_LIMIT = 50; // Giống với backend
 
 // ================= BIẾN TOÀN CỤC =================
@@ -19,7 +19,7 @@ let isFirstLoad = true; // Prevent notification on first load
 
 async function fetchVehicles() {
   try {
-    const response = await fetch(`${API_BASE_URL}/vehicles`);
+    const response = await fetch(`${API_BASE_URL}/api/vehicles`);
     const result = await response.json();
 
     if (result.status === "success") {
@@ -67,7 +67,7 @@ async function fetchVehicles() {
 
 async function fetchStats() {
   try {
-    const response = await fetch(`${API_BASE_URL}/stats`);
+    const response = await fetch(`${API_BASE_URL}/api/stats`);
     const result = await response.json();
 
     if (result.status === "success") {
@@ -85,7 +85,7 @@ async function fetchRecentViolations() {
     // Lấy last seen violation ID để chỉ fetch vi phạm mới
     const lastId = lastSeenViolationId || 0;
     const response = await fetch(
-      `${API_BASE_URL}/violations?last_id=${lastId}`
+      `${API_BASE_URL}/api/violations?last_id=${lastId}`
     );
     const result = await response.json();
 
@@ -1204,7 +1204,7 @@ async function sendChatMessageWidget() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+    const response = await fetch(`${CHATBOT_API_URL}/api/chatbot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1263,7 +1263,7 @@ async function sendChatMessageSection() {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-    const response = await fetch(`${CHATBOT_API_URL}/chatbot`, {
+    const response = await fetch(`${CHATBOT_API_URL}/api/chatbot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
