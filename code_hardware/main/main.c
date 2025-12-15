@@ -420,8 +420,10 @@ static void IRAM_ATTR sensor_isr_handler(void *arg) {
 // ================= LOGIC TASK =================
 static void logic_task(void *pv) {
     sensor_event_t evt;
-    int trap_state = 0;
-    int64_t t1 = 0;
+    // Các biến cho chế độ TRAP hai chiều
+    int trap_state = 0;          // 0: chờ, 1: đã nhận sensor1, 2: đã nhận sensor2
+    int64_t first_sensor_time = 0;
+    int first_sensor_num = 0;
     int64_t last_calc_time = esp_timer_get_time();
     app_mode_t last_mode = MODE_SPEEDOMETER; 
     
@@ -467,7 +469,8 @@ static void logic_task(void *pv) {
             }
             last_mode = current_mode;
             trap_state = 0;
-            t1 = 0;  // Reset thời gian sensor 1
+            first_sensor_time = 0;
+            first_sensor_num = 0;
             pulse_count = 0;
             last_calc_time = esp_timer_get_time();  // Reset thời gian tính toán
             
@@ -480,28 +483,33 @@ static void logic_task(void *pv) {
             continue;
         }
 
-        // --- TRAP LOGIC ---
+        // --- TRAP LOGIC (Hai chiều) ---
         if (current_mode == MODE_TRAP) {
             if (xQueueReceive(sensor_evt_queue, &evt, 0) == pdTRUE) {
-                if (evt.gpio_num == SHARED_SENSOR_PIN) { 
-                    t1 = evt.time_us;
-                    trap_state = 1;
-                } 
-                else if (evt.gpio_num == TRAP_SENSOR2_PIN) { 
-                    if (trap_state == 1 && t1 != 0) {
-                        int64_t delta_us = evt.time_us - t1;
+                // Nếu đang ở trạng thái chờ (trap_state = 0)
+                if (trap_state == 0) {
+                    // Lưu thông tin sensor đầu tiên
+                    first_sensor_time = evt.time_us;
+                    first_sensor_num = evt.gpio_num;
+                    trap_state = 1;  // Chuyển sang trạng thái chờ sensor thứ hai
+                }
+                // Nếu đã có sensor đầu tiên (trap_state = 1)
+                else if (trap_state == 1) {
+                    // Chỉ xử lý nếu sensor thứ hai KHÁC sensor đầu tiên
+                    if (evt.gpio_num != first_sensor_num) {
+                        int64_t delta_us = evt.time_us - first_sensor_time;
                         
-                        if (delta_us > 1000000) { 
-                             trap_state = 0;
-                             continue;
-                        }
-
-                        if (delta_us > 5000) { 
+                        // Kiểm tra thời gian hợp lệ (giữa 5ms và 1s)
+                        if (delta_us > 5000 && delta_us < 1000000) {
                             float delta_s = delta_us / 1000000.0f;
                             float speed = ((SENSOR_DISTANCE_CM / 100.0f) / delta_s) * 3.6f;
                             
                             char speed_buf[17];
-                            snprintf(speed_buf, sizeof(speed_buf), "V: %.2f km/h", speed);
+                            char velocity[5];
+                            
+                            snprintf(direction, sizeof(velocity), "v = ");
+                            
+                            snprintf(speed_buf, sizeof(speed_buf), "%s:%.2f km/h", direction, speed);
 
                             if (speed > SPEED_LIMIT_KMH) {
                                 // [DELAY] Chờ xe di chuyển vào khung hình
@@ -527,9 +535,24 @@ static void logic_task(void *pv) {
                             
                             vTaskDelay(200 / portTICK_PERIOD_MS); 
                             lcd_write_line(1, "Ready...        ");
-                        } 
+                        }
+                        
+                        // Reset về trạng thái chờ dù có hợp lệ hay không
+                        trap_state = 0;
+                        first_sensor_time = 0;
+                        first_sensor_num = 0;
+                    } else {
+                        // Nếu cùng một sensor, cập nhật lại thời gian mới
+                        first_sensor_time = evt.time_us;
                     }
+                }
+                
+                // Timeout: nếu quá 2 giây không nhận được sensor thứ hai thì reset
+                int64_t now = esp_timer_get_time();
+                if (trap_state == 1 && (now - first_sensor_time) > 2000000) {
                     trap_state = 0;
+                    first_sensor_time = 0;
+                    first_sensor_num = 0;
                 }
             }
         }
@@ -617,5 +640,5 @@ void app_main(void) {
 
     xTaskCreate(logic_task, "main_logic", 4096, NULL, 10, NULL);
     
-    ESP_LOGI(TAG, "System Started - Software Image Enhance ENABLED");
+    ESP_LOGI(TAG, "System Started - Two-Way Detection ENABLED");
 }
