@@ -64,10 +64,6 @@
               <i class="fas fa-chart-bar"></i>
               <span>Phân tích</span>
             </li>
-            <li class="nav-item" data-section="map">
-              <i class="fas fa-map"></i>
-              <span>Bản đồ xe</span>
-            </li>
             <li class="nav-item" data-section="notification">
               <i class="fas fa-bell"></i>
               <span>Thông báo</span>
@@ -274,32 +270,6 @@
           </div>
         </section>
 
-        <section id="section-map" class="section-content" style="display: none">
-          <div class="map-section">
-            <div class="map-header">
-              <h2><i class="fas fa-map"></i> Bản đồ xe</h2>
-              <div class="map-controls">
-                <button class="btn btn-sm" id="centerMap">
-                  <i class="fas fa-crosshairs"></i> Căn giữa
-                </button>
-                <button class="btn btn-sm" id="fullscreenMap">
-                  <i class="fas fa-expand"></i>
-                </button>
-              </div>
-            </div>
-            <div id="map" style="height: 400px"></div>
-            <div class="map-legend">
-              <div class="legend-item">
-                <span class="legend-dot green"></span>
-                <span>Tốc độ bình thường</span>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot red"></span>
-                <span>Vượt tốc độ</span>
-              </div>
-            </div>
-          </div>
-        </section>
         <section
           id="section-notification"
           class="section-content"
@@ -340,11 +310,6 @@
                 <i class="fas fa-chart-area"></i>
                 <h3>Biểu đồ tốc độ</h3>
                 <p>Click vào xe để xem biểu đồ tốc độ theo thời gian.</p>
-              </div>
-              <div class="feature-card">
-                <i class="fas fa-map"></i>
-                <h3>Bản đồ xe</h3>
-                <p>Vị trí xe trên bản đồ, marker đổi màu khi overspeed.</p>
               </div>
               <div class="feature-card">
                 <i class="fas fa-bell"></i>
@@ -518,6 +483,9 @@
         </div>
 
         <div class="modal-footer">
+          <button class="btn btn-primary" id="exportCarDetailPDF">
+            <i class="fas fa-file-pdf"></i> Xuất PDF
+          </button>
           <button class="btn btn-secondary" id="closeModalBtn">
             <i class="fas fa-times"></i> Đóng
           </button>

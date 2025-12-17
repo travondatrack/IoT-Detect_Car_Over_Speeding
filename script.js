@@ -629,7 +629,10 @@ function selectCar(carId) {
 }
 
 // Show car detail modal with tabs
+let currentCarId = null; // Track current car ID for PDF export
+
 function showCarDetailModal(carId) {
+  currentCarId = carId; // Store car ID
   const car = cars.find((c) => c.id === carId);
   if (!car) return;
 
@@ -677,6 +680,118 @@ function hideCarDetailModal() {
     .querySelector(".tab-btn[data-tab='general']")
     .classList.add("active");
   document.getElementById("tab-general").classList.add("active");
+}
+
+// Helper function to remove Vietnamese accents
+function removeVietnameseAccents(str) {
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+}
+
+// Export car detail to PDF
+function exportCarDetailToPDF(carId) {
+  const car = cars.find((c) => c.id === carId);
+  if (!car) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  // Add title
+  doc.setFontSize(20);
+  doc.text("Chi tiet xe", 105, 20, { align: "center" });
+
+  // Add date
+  doc.setFontSize(10);
+  doc.text(`Ngay xuat: ${new Date().toLocaleString("vi-VN")}`, 105, 28, {
+    align: "center",
+  });
+
+  // Add car details
+  doc.setFontSize(12);
+  let yPos = 45;
+
+  doc.setFont(undefined, "bold");
+  doc.text("Bien so xe:", 20, yPos);
+  doc.setFont(undefined, "normal");
+  doc.text(car.plate, 70, yPos);
+  yPos += 10;
+
+  doc.setFont(undefined, "bold");
+  doc.text("Toc do:", 20, yPos);
+  doc.setFont(undefined, "normal");
+  doc.text(`${car.speed} km/h`, 70, yPos);
+  yPos += 10;
+
+  doc.setFont(undefined, "bold");
+  doc.text("Thoi gian cap nhat:", 20, yPos);
+  doc.setFont(undefined, "normal");
+  doc.text(new Date(car.lastUpdate).toLocaleString("vi-VN"), 70, yPos);
+  yPos += 10;
+
+  doc.setFont(undefined, "bold");
+  doc.text("Trang thai:", 20, yPos);
+  doc.setFont(undefined, "normal");
+  const status = car.isOverspeed ? "Vuot toc do" : "Binh thuong";
+  doc.setTextColor(car.isOverspeed ? 255 : 0, car.isOverspeed ? 0 : 128, 0);
+  doc.text(status, 70, yPos);
+  doc.setTextColor(0, 0, 0);
+  yPos += 15;
+
+  // Add image if available
+  if (car.imagePath) {
+    doc.setFont(undefined, "bold");
+    doc.text("Hinh anh vi pham:", 20, yPos);
+    yPos += 10;
+
+    try {
+      // Load image and add to PDF
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+
+        const imgData = canvas.toDataURL("image/jpeg");
+        const imgWidth = 170;
+        const imgHeight = (img.height * imgWidth) / img.width;
+
+        // Check if image fits on current page
+        if (yPos + imgHeight > 280) {
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.addImage(imgData, "JPEG", 20, yPos, imgWidth, imgHeight);
+
+        // Save PDF
+        doc.save(`Chi_tiet_xe_${car.plate.replace(/\s+/g, "_")}.pdf`);
+      };
+      img.onerror = function () {
+        // If image fails to load, save PDF without image
+        doc.setFont(undefined, "normal");
+        doc.text("(Khong the tai hinh anh)", 20, yPos);
+        doc.save(`Chi_tiet_xe_${car.plate.replace(/\s+/g, "_")}.pdf`);
+      };
+      img.src = car.imagePath;
+    } catch (error) {
+      console.error("Error loading image:", error);
+      doc.setFont(undefined, "normal");
+      doc.text("(Khong the tai hinh anh)", 20, yPos);
+      doc.save(`Chi_tiet_xe_${car.plate.replace(/\s+/g, "_")}.pdf`);
+    }
+  } else {
+    doc.setFont(undefined, "bold");
+    doc.text("Hinh anh vi pham:", 20, yPos);
+    doc.setFont(undefined, "normal");
+    doc.text("Chua co hinh anh vi pham", 70, yPos);
+    doc.save(`Chi_tiet_xe_${car.plate.replace(/\s+/g, "_")}.pdf`);
+  }
 }
 
 // Real-time clock
@@ -1070,6 +1185,17 @@ function setupAllEventListeners() {
   const closeModalBtn = document.getElementById("closeModalBtn");
   const closeModalButton = document.getElementById("closeCarDetailModal");
   const modal = document.getElementById("carDetailModal");
+  const exportCarDetailBtn = document.getElementById("exportCarDetailPDF");
+
+  if (exportCarDetailBtn) {
+    exportCarDetailBtn.addEventListener("click", () => {
+      if (currentCarId !== null) {
+        console.log("Exporting car detail to PDF...");
+        exportCarDetailToPDF(currentCarId);
+      }
+    });
+    console.log("✓ Export Car Detail PDF");
+  }
 
   if (closeModalBtn) {
     closeModalBtn.addEventListener("click", () => {
