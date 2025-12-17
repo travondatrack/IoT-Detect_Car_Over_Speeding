@@ -1,7 +1,6 @@
 // ================= CẤU HÌNH API =================
-// ================= CẤU HÌNH API =================
-const API_BASE_URL = "http://172.20.10.4:5000"; // Flask backend API
-const CHATBOT_API_URL = "http://172.20.10.4:5000"; // Chatbot API (cùng port)
+const API_BASE_URL = "https://esys-chatbot.onrender.com"; // Flask backend API
+const CHATBOT_API_URL = "https://esys-chatbot.onrender.com"; // Chatbot API (cùng port)
 const OVERSPEED_LIMIT = 50; // Giống với backend
 
 // ================= BIẾN TOÀN CỤC =================
@@ -1882,3 +1881,4 @@ Gio cao diem,${String(peakHour).padStart(2, "0")}:00 (${
   link.download = `Analytics_${Date.now()}.csv`;
   link.click();
 }
+
