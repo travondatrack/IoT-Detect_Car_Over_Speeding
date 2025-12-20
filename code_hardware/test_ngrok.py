@@ -174,50 +174,64 @@ def xu_ly_ocr_geminivision(img_path):
                 "mime_type": "image/jpeg",
                 "data": image_file.read()
             }
-        response = model_gemini.generate_content([
-            "Hãy đọc và trích xuất biển số xe trong ảnh này. Chỉ trả về số, chữ cái in hoa (A-Z), dấu chấm, dấu gạch ngang. Mỗi dòng là một phần biển số nếu có nhiều. Không trả về ký tự đặc biệt khác.",
-            image_part
-        ])
+        
+        # Yêu cầu tìm TẤT CẢ các biển số và trả về dạng danh sách cách nhau bởi dấu phẩy
+        prompt = (
+            "Hãy tìm tất cả các biển số xe có trong ảnh này. "
+            "Trích xuất số và chữ cái của từng biển số. "
+            "Nếu một biển số có 2 dòng, hãy viết liền chúng lại. "
+            "Kết quả chỉ trả về danh sách các biển số, cách nhau bằng dấu phẩy (ví dụ: 30A-123.45, 51G-678.90). "
+            "Không giải thích gì thêm."
+        )
+
+        response = model_gemini.generate_content([prompt, image_part])
         text = response.text.strip()
-        # Lọc từng dòng, lấy 2 dòng đầu hợp lệ nếu có
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
-        valid_lines = []
-        for line in lines:
-            filtered = ''.join(c for c in line if c.isdigit() or c in ['.', '-'] or ('A' <= c <= 'Z'))
-            if 2 <= len(filtered) <= 12:
-                valid_lines.append(filtered)
-            if len(valid_lines) == 2:
-                break
-        if len(valid_lines) == 2:
-            return valid_lines[0] + '\n' + valid_lines[1]
-        if len(valid_lines) == 1:
-            return valid_lines[0]
-        # Nếu không có dòng hợp lệ, fallback: lấy dòng đầu tiên có số hoặc chữ
-        for line in lines:
-            filtered = ''.join(c for c in line if c.isdigit() or c in ['.', '-'] or ('A' <= c <= 'Z'))
-            if len(filtered) >= 2:
-                return filtered
+        
+        if not text:
+            return "Unknown"
+
+        # Xử lý làm sạch chuỗi: 
+        # Tách theo dấu phẩy, loại bỏ khoảng trắng dư thừa, và lọc ký tự lạ cho từng biển số
+        raw_plates = text.split(',')
+        cleaned_plates = []
+        
+        for plate in raw_plates:
+            # Chỉ giữ lại chữ cái in hoa, số, dấu chấm và dấu gạch ngang
+            filtered = ''.join(c for c in plate.strip().upper() if c.isalnum() or c in ['.', '-'])
+            if len(filtered) >= 4: # Một biển số thật thường dài hơn 4 ký tự
+                cleaned_plates.append(filtered)
+        
+        if cleaned_plates:
+            # Nối lại bằng dấu phẩy để lưu vào MySQL
+            return ", ".join(cleaned_plates)
+        
         return "Unknown"
+
     except Exception as e:
         print(f"[GEMINI ERROR] {e}")
         return "Unknown"
 
 def phan_tich_va_doc_bien_so(img_original):
-    # Bước 1: Khử nhiễu sâu
+    # Bước 1: Khử nhiễu để Gemini nhìn rõ hơn
     img_clean = enhance_image_quality(img_original)
     
-    # Bước 2: Gọi trực tiếp Gemini Vision nhận diện biển số
-    temp_path = "temp_gemini_ocr.jpg"
+    # Bước 2: Lưu ảnh tạm để gửi cho Gemini
+    temp_path = "temp_gemini_ocr_multi.jpg"
     cv2.imwrite(temp_path, img_clean)
-    gemini_plate = xu_ly_ocr_geminivision(temp_path)
+    
+    # Nhận chuỗi các biển số (ví dụ: "29A12345, 51G99999")
+    all_plates = xu_ly_ocr_geminivision(temp_path)
+    
     if os.path.exists(temp_path):
         os.remove(temp_path)
+        
     best_vehicle = {
-        "loai_xe": "Unknown",
-        "mau_sac": "Unknown",
-        "bien_so": gemini_plate if len(gemini_plate) > 3 else "Unknown"
+        "loai_xe": "Multiple/Detected", # Vì có nhiều xe, ta để nhãn chung
+        "mau_sac": "N/A",                # Màu sắc khó xác định cho nhiều xe cùng lúc
+        "bien_so": all_plates
     }
-    print(f"[GEMINI OCR] Biển số nhận diện: {best_vehicle['bien_so']}")
+    
+    print(f"[GEMINI OCR] Danh sách biển số: {all_plates}")
     return best_vehicle, img_clean
 
 # ================= API ROUTING =================
@@ -308,5 +322,5 @@ def get_stats():
         return jsonify({"status": "error", "msg": str(e)}), 500
 
 if __name__ == '__main__':
-    # Chạy Port 5000 chuẩn
+    # Chạy Port 449 chuẩn
     app.run(host='0.0.0.0', port=449, debug=True)
