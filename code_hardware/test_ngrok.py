@@ -35,7 +35,7 @@ DB_CONFIG = {
     'autocommit': True
 }
 
-SPEED_LIMIT = 7 
+SPEED_LIMIT = 5 
 app = Flask(__name__)
 CORS(app)
 OUTPUT_FOLDER = "anh_vi_pham_local_temp"
@@ -185,7 +185,26 @@ def xu_ly_ocr_geminivision(img_path):
         )
 
         response = model_gemini.generate_content([prompt, image_part])
-        text = response.text.strip()
+        
+        # Kiểm tra response có hợp lệ không
+        if not response.candidates:
+            print(f"[GEMINI ERROR] No candidates in response")
+            return "Unknown"
+        
+        candidate = response.candidates[0]
+        
+        # Kiểm tra finish_reason
+        if candidate.finish_reason != 1:  # 1 = STOP (normal)
+            print(f"[GEMINI ERROR] Abnormal finish_reason: {candidate.finish_reason}")
+            return "Unknown"
+        
+        # Kiểm tra có parts không
+        if not candidate.content or not candidate.content.parts:
+            print(f"[GEMINI ERROR] No valid parts in response")
+            return "Unknown"
+        
+        # Truy cập text an toàn
+        text = candidate.content.parts[0].text.strip() if candidate.content.parts[0].text else ""
         
         if not text:
             return "Unknown"
@@ -323,4 +342,4 @@ def get_stats():
 
 if __name__ == '__main__':
     # Chạy Port 449 chuẩn
-    app.run(host='0.0.0.0', port=449, debug=True)
+    app.run(host='0.0.0.0', port=8000, debug=True)
