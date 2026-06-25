@@ -28,9 +28,9 @@
 #include "esp_rom_sys.h" 
 
 // ================= CẤU HÌNH NGƯỜI DÙNG =================
-#define WIFI_SSID       "test1"      
-#define WIFI_PASS       "12345678"        
-#define SERVER_URL      "http://192.168.137.1:5000/local_upload" 
+#define WIFI_SSID       CONFIG_ESP_WIFI_SSID
+#define WIFI_PASS       CONFIG_ESP_WIFI_PASSWORD
+#define SERVER_URL      CONFIG_UPLOAD_SERVER_URL
 
 #define CAPTURE_DELAY_MS        100   
 

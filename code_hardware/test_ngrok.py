@@ -16,18 +16,18 @@ import google.generativeai as genai
 load_dotenv()
 
 # --- GITHUB CONFIG ---
-GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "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")
-GITHUB_REPO_OWNER = os.getenv("GITHUB_REPO_OWNER", "xinloihuy")
-GITHUB_REPO_NAME = os.getenv("GITHUB_REPO_NAME", "git_test")
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+GITHUB_REPO_OWNER = os.getenv("GITHUB_REPO_OWNER", "your-github-username")
+GITHUB_REPO_NAME = os.getenv("GITHUB_REPO_NAME", "your-repo-name")
 GITHUB_BASE_PATH = "traffic-system"
 GITHUB_BRANCH = "main"
 
 # --- DB CONFIG ---
 DB_CONFIG = {
-    'host': os.getenv("DB_HOST", 'car-overspeeding-detection-project-anhmapbmt123.k.aivencloud.com'),
-    'port': int(os.getenv("DB_PORT", 23612)),
-    'user': os.getenv("DB_USER", 'avnadmin'),
-    'password': os.getenv("DB_PASSWORD", 'AVNS_c_wy4wbAvAe5hGNC2OX'),
+    'host': os.getenv("DB_HOST", 'localhost'),
+    'port': int(os.getenv("DB_PORT", 3306)),
+    'user': os.getenv("DB_USER", 'root'),
+    'password': os.getenv("DB_PASSWORD", ''),
     'database': os.getenv("DB_NAME", 'traffic_system'),
     'ssl_disabled': False,
     'charset': 'utf8mb4',
@@ -53,9 +53,10 @@ COLOR_RANGES = {
 }
 
 # Cấu hình API key Gemini Vision
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AIzaSyAXqWK1iIvmh97mWrmSFyJMN01VLyU_phY")
-genai.configure(api_key=GEMINI_API_KEY)
-model_gemini = genai.GenerativeModel('gemini-2.5-flash')
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+model_gemini = genai.GenerativeModel('gemini-2.5-flash') if GEMINI_API_KEY else None
 
 # ================= 1. ISP PIPELINE (XỬ LÝ ẢNH CHUYÊN SÂU - MODIFIED) =================
 
@@ -109,6 +110,10 @@ def preprocess_for_ocr(img_crop):
 # ================= 2. CORE LOGIC (MODIFIED RECOGNITION) =================
 
 def upload_to_github(filepath, filename_only, timestamp_str):
+    if not GITHUB_TOKEN:
+        print("   [GH] Missing GITHUB_TOKEN, skip upload.")
+        return "Upload_Disabled"
+
     url = f"https://api.github.com/repos/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}/contents/{GITHUB_BASE_PATH}/{filename_only}"
     try:
         with open(filepath, 'rb') as f:
@@ -168,6 +173,10 @@ def xac_dinh_mau(vehicle_img):
     return found_color
 
 def xu_ly_ocr_geminivision(img_path):
+    if not model_gemini:
+        print("[GEMINI] Missing GEMINI_API_KEY, skip Gemini OCR.")
+        return "Unknown"
+
     try:
         with open(img_path, 'rb') as image_file:
             image_part = {

@@ -15,10 +15,10 @@ load_dotenv()
 
 # Database config
 DB_CONFIG = {
-    'host': os.getenv('DB_HOST', 'car-overspeeding-detection-project-anhmapbmt123.k.aivencloud.com'),
-    'port': int(os.getenv('DB_PORT', 23612)),
-    'user': os.getenv('DB_USER', 'avnadmin'),
-    'password': os.getenv('DB_PASSWORD', 'AVNS_c_wy4wbAvAe5hGNC2OX'),
+    'host': os.getenv('DB_HOST', 'localhost'),
+    'port': int(os.getenv('DB_PORT', 3306)),
+    'user': os.getenv('DB_USER', 'root'),
+    'password': os.getenv('DB_PASSWORD', ''),
     'database': os.getenv('DB_NAME', 'traffic_system'),
     'ssl_disabled': True,
     'charset': 'utf8mb4',
@@ -27,8 +27,8 @@ DB_CONFIG = {
 }
 
 # Groq AI Configuration
-GROQ_API_KEY = os.getenv('GROQ_API_KEY', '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')
-client = Groq(api_key=GROQ_API_KEY)
+GROQ_API_KEY = os.getenv('GROQ_API_KEY')
+client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 # ================= KHỞI TẠO FLASK APP =================
 
@@ -283,6 +283,9 @@ HƯỚNG DẪN:
 """
         
         # Gọi Groq AI
+        if not client:
+            return "Chatbot AI chua duoc cau hinh. Hay dat bien moi truong GROQ_API_KEY."
+
         chat_completion = client.chat.completions.create(
             messages=[
                 {

@@ -9,6 +9,12 @@ config ESP_WIFI_SSID
 config ESP_WIFI_PASSWORD
     string "WiFi Password"
     default "mypassword"
+	help
+	    WiFi password (WPA or WPA2) for the example to use.
+
+config UPLOAD_SERVER_URL
+    string "Upload Server URL"
+    default "http://localhost:5000/local_upload"
     help
-	WiFi password (WPA or WPA2) for the example to use.
+        Backend endpoint that receives images from the ESP device.
 endmenu

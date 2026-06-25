@@ -1,0 +1,39 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+config.js
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# ESP-IDF generated output
+code_hardware/build/
+code_hardware/sdkconfig
+code_hardware/sdkconfig.old
+code_hardware/managed_components/
+code_hardware/dependencies.lock
+
+# Runtime images and local captures
+code_hardware/captured_images/
+code_hardware/received_images/
+code_hardware/server/received_images/
+anh_vi_pham_local_temp/
+
+# Large model weights
+*.pt
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+code_hardware/.settings/
+code_hardware/.project
+code_hardware/.cproject
+code_hardware/.clangd

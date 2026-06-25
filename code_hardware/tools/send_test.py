@@ -1,8 +1,9 @@
 # upload_test.py
 import requests
 import sys
+import os
 
-NGROK_URL = "https://unexpeditious-vasoinhibitory-tameika.ngrok-free.dev/upload"
+NGROK_URL = os.getenv("NGROK_URL", "http://localhost:8000/upload")
 IMAGE_PATH = r"test_esp32\\car.webp"  # adjust path if needed
 SPEED = "65"
 

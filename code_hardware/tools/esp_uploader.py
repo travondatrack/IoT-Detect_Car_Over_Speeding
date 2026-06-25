@@ -5,10 +5,11 @@ Usage: set ESP_HOST and NGROK_URL below, then run.
 """
 import requests
 import sys
+import os
 from urllib.parse import urljoin
 
-ESP_HOST = 'http://192.168.137.17'  # set to your ESP IP, include http://
-NGROK_URL = 'https://unexpeditious-vasoinhibitory-tameika.ngrok-free.dev/upload'
+ESP_HOST = os.getenv('ESP_HOST', 'http://localhost')  # set to your ESP IP, include http://
+NGROK_URL = os.getenv('NGROK_URL', 'http://localhost:8000/upload')
 
 TIMEOUT = 10
 

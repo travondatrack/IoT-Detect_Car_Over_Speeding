@@ -1,6 +1,7 @@
 // ================= CẤU HÌNH API =================
-const API_BASE_URL = "https://esys-chatbot.onrender.com/"; // Flask backend API
-const CHATBOT_API_URL = "https://esys-chatbot.onrender.com/"; // Chatbot API (cùng port)
+const APP_CONFIG = window.APP_CONFIG || {};
+const API_BASE_URL = APP_CONFIG.API_BASE_URL || "http://localhost:5000"; // Flask backend API
+const CHATBOT_API_URL = APP_CONFIG.CHATBOT_API_URL || API_BASE_URL; // Chatbot API
 const OVERSPEED_LIMIT = 50; // Giống với backend
 
 // ================= BIẾN TOÀN CỤC =================
